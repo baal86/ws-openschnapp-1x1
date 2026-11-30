@@ -1,0 +1,3 @@
+[submodule "analog"]
+	path = analog
+	url = https://github.com/baal86/ws-openschnapp-analog.git

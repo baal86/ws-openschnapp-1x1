@@ -295,13 +295,13 @@ MACROS:
         location: [450, 3880]
         orientation: N
 
-  analog_routing:
+  analog:
       gds:
-        - dir::../analog/gds/analog_routing.mag.gds
+        - dir::../routing/gds/analog.gds
       lef:
-        - dir::../analog/lef/analog_routing.mag.lef
+        - dir::../routing/lef/analog.lef
       vh:
-        - dir::../analog/src/analog_routing.v
+        - dir::../routing/src/analog.v
       instances:
         i_chip_core.u_route:
           location: [0.0, 0.0]

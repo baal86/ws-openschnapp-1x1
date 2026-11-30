@@ -1,5 +1,5 @@
 (* blackbox *)
-module analog_routing (
+module analog (
 );
 
 endmodule

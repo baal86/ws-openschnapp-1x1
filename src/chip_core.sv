@@ -206,7 +206,7 @@ module chip_core #(
     );
 
     (* keep *)
-    analog_routing u_route (
+    analog u_route (
     );
 
 endmodule

@@ -270,6 +270,10 @@ MACROS:
       - dir::../analog/lef/ip_pixel_column_w.lef
     vh:
       - dir::../analog/src/ip_pixel_column_w.v
+    lib:
+      "*":                                      # which corners (wildcard)
+        - dir::../analog/lib/ip_pixel_column_w.lib      # files for those corners
+
     instances:
       i_chip_core.u_pixel_c8 :
         location: [450, 520]

@@ -264,9 +264,9 @@ MACROS:
 
   ip_pixel_column_w:
     gds:
-      - dir::../analog/gds/ip_pixel_column_w.mag.gds
+      - dir::../analog/gds/ip_pixel_column_w.gds
     lef:
-      - dir::../analog/lef/ip_pixel_column_w.mag.lef
+      - dir::../analog/lef/ip_pixel_column_w.lef
     vh:
       - dir::../analog/src/ip_pixel_column_w.v
     instances:

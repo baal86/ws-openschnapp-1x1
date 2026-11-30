@@ -1,11 +1,11 @@
-// CMOS image sensor scan controller: 32 columns x 160 rows
+// CMOS image sensor scan controller: 32 columns x 192 rows
 // Target: GF180MCU, gf180mcu_fd_sc_mcu7t5v0, LibreLane
 //
 // pix_rst_i    : ASYNCHRONOUS pixel reset, combinational buffer tree
 // pix_rstK_o   : K = 0..7, one 32-bit bus per destination block, one buffered
 //                copy per column, same polarity as pix_rst_i
 // cnt_rst_i    : synchronous, active high. Row/column -> 0. Does NOT touch pix_rst
-// row_adv_i    : synchronous. +1 row per rising clk_i edge while high, 159 -> 0
+// row_adv_i    : synchronous. +1 row per rising clk_i edge while high, 191 -> 0
 // col_adv_i    : synchronous. +1 column per rising clk_i edge while high, 31 -> 0
 // row_sel_o    : registered one-hot row select
 // col_selK_o   : K = 0..7, one 32-bit bus per destination block, all eight carry
@@ -34,7 +34,7 @@ module cis_ctrl (
     output wire [31:0]  pix_rst6_o,
     output wire [31:0]  pix_rst7_o,
 
-    output wire [159:0] row_sel_o,
+    output wire [191:0] row_sel_o,
 
     output wire [31:0]  col_sel0_o,
     output wire [31:0]  col_sel1_o,
@@ -45,10 +45,10 @@ module cis_ctrl (
     output wire [31:0]  col_sel6_o,
     output wire [31:0]  col_sel7_o
 );
-    localparam integer N_ROWS = 160;
+    localparam integer N_ROWS = 192;
     localparam integer N_COLS = 32;
     localparam integer N_BLK  = 8;      // fixed by the port list above
-    localparam [7:0] LAST_ROW = 8'd159;
+    localparam [7:0] LAST_ROW = 8'd191;
     localparam [4:0] LAST_COL = 5'd31;
 
     // ------------------------------------------------------------ counters

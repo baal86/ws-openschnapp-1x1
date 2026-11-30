@@ -33,8 +33,6 @@ VERILOG_FILES:
 - dir::../src/chip_top.sv
 - dir::../src/chip_core.sv
 - dir::../src/cis_ctrl.v
-- dir::../analog/src/ip_pixel_column_w.v
-- dir::../analog/src/analog_routing.v
 
 # Enable plugin for better SystemVerilog support
 # USE_SLANG: True
@@ -302,6 +300,8 @@ MACROS:
         - dir::../analog/gds/analog_routing.mag.gds
       lef:
         - dir::../analog/lef/analog_routing.mag.lef
+      vh:
+        - dir::../analog/src/analog_routing.v
       instances:
         i_chip_core.u_route:
           location: [0.0, 0.0]

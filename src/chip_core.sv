@@ -61,49 +61,121 @@ module chip_core #(
 
     wire pixel_read;
 
+    wire [159:0] row_sel;
+
+    wire [31:0]  col_sel0;
+    wire [31:0]  col_sel1;
+    wire [31:0]  col_sel2;
+    wire [31:0]  col_sel3;
+    wire [31:0]  col_sel4;
+    wire [31:0]  col_sel5;
+    wire [31:0]  col_sel6;
+    wire [31:0]  col_sel7;
+
+    wire [31:0]  pix_rst0;
+    wire [31:0]  pix_rst1;
+    wire [31:0]  pix_rst2;
+    wire [31:0]  pix_rst3;
+    wire [31:0]  pix_rst4;
+    wire [31:0]  pix_rst5;
+    wire [31:0]  pix_rst6;
+    wire [31:0]  pix_rst7;
+
     (* keep *)
     ip_pixel_column_w u_pixel_c1 (
-        .sf_out(analog[0])
+        `ifdef USE_POWER_PINS
+            .vdd     (VDD),
+            .vss     (VSS),
+        `endif
+        .sf_out(analog[0]),
+        .buf_out(analog[1]),
+        .col_read(col_sel0),
+        .col_reset(pix_rst0)
     );
 
     (* keep *)
     ip_pixel_column_w u_pixel_c2 (
-        .sf_out(analog[1])
+        `ifdef USE_POWER_PINS
+            .vdd     (VDD),
+            .vss     (VSS),
+        `endif
+        .sf_out(analog[2]),
+        .buf_out(analog[3]),
+        .col_read(col_sel1),
+        .col_reset(pix_rst1)
     );
 
     (* keep *)
     ip_pixel_column_w u_pixel_c3 (
-        .sf_out(analog[2])
+        `ifdef USE_POWER_PINS
+            .vdd     (VDD),
+            .vss     (VSS),
+        `endif
+        .sf_out(analog[4]),
+        .buf_out(analog[5]),
+        .col_read(col_sel2),
+        .col_reset(pix_rst2)
     );
 
     (* keep *)
     ip_pixel_column_w u_pixel_c4 (
-        .sf_out(analog[3])
+        `ifdef USE_POWER_PINS
+            .vdd     (VDD),
+            .vss     (VSS),
+        `endif
+        .sf_out(analog[6]),
+        .buf_out(analog[7]),
+        .col_read(col_sel3),
+        .col_reset(pix_rst3)
     );
 
     (* keep *)
     ip_pixel_column_w u_pixel_c5 (
-        .sf_out(analog[4])
+        `ifdef USE_POWER_PINS
+            .vdd     (VDD),
+            .vss     (VSS),
+        `endif
+        .sf_out(analog[8]),
+        .buf_out(analog[9]),
+        .col_read(col_sel4),
+        .col_reset(pix_rst4)
     );
 
     (* keep *)
     ip_pixel_column_w u_pixel_c6 (
-        .sf_out(analog[5])
+        `ifdef USE_POWER_PINS
+            .vdd     (VDD),
+            .vss     (VSS),
+        `endif
+        .sf_out(analog[10]),
+        .buf_out(analog[11]),
+        .col_read(col_sel5),
+        .col_reset(pix_rst5)
     );
 
     (* keep *)
     ip_pixel_column_w u_pixel_c7 (
-        .sf_out(analog[6])
+        `ifdef USE_POWER_PINS
+            .vdd     (VDD),
+            .vss     (VSS),
+        `endif
+        .sf_out(analog[12]),
+        .buf_out(analog[13]),
+        .col_read(col_sel6),
+        .col_reset(pix_rst6)
     );
 
     (* keep *)
     ip_pixel_column_w u_pixel_c8 (
-        .sf_out(analog[7])
+        `ifdef USE_POWER_PINS
+            .vdd     (VDD),
+            .vss     (VSS),
+        `endif
+        .sf_out(analog[14]),
+        .buf_out(analog[15]),
+        .col_read(col_sel7),
+        .col_reset(pix_rst7)
     );
-
-    wire [31:0]  col_pix_rst;
-    wire [159:0] row_sel;
-    wire [31:0]  col_sel;
 
     (* keep *)
     cis_ctrl ctrl (
@@ -112,9 +184,25 @@ module chip_core #(
         .cnt_rst_i (input_in[1]),
         .row_adv_i (input_in[2]),
         .col_adv_i (input_in[3]),
-        .pix_rst_o (col_pix_rst),
         .row_sel_o (row_sel),
-        .col_sel_o (col_sel)
+
+        .col_sel0_o (col_sel0),
+        .col_sel1_o (col_sel1),
+        .col_sel2_o (col_sel2),
+        .col_sel3_o (col_sel3),
+        .col_sel4_o (col_sel4),
+        .col_sel5_o (col_sel5),
+        .col_sel6_o (col_sel6),
+        .col_sel7_o (col_sel7),
+
+        .pix_rst0_o (pix_rst0),
+        .pix_rst1_o (pix_rst1),
+        .pix_rst2_o (pix_rst2),
+        .pix_rst3_o (pix_rst3),
+        .pix_rst4_o (pix_rst4),
+        .pix_rst5_o (pix_rst5),
+        .pix_rst6_o (pix_rst6),
+        .pix_rst7_o (pix_rst7)
     );
 
     (* keep *)

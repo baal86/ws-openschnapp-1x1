@@ -1,13 +1,17 @@
 // CMOS image sensor scan controller: 32 columns x 160 rows
 // Target: GF180MCU, gf180mcu_fd_sc_mcu7t5v0, LibreLane
 //
-// pix_rst_i : ASYNCHRONOUS pixel reset, combinational buffer tree to pix_rst_o
-// pix_rst_o : one buffered copy per column, same polarity as pix_rst_i
-// cnt_rst_i : synchronous, active high. Row/column -> 0. Does NOT touch pix_rst_o
-// row_adv_i : synchronous. +1 row per rising clk_i edge while high, 159 -> 0
-// col_adv_i : synchronous. +1 column per rising clk_i edge while high, 31 -> 0
-// row_sel_o : registered one-hot row select
-// col_sel_o : registered one-hot column select
+// pix_rst_i    : ASYNCHRONOUS pixel reset, combinational buffer tree
+// pix_rstK_o   : K = 0..7, one 32-bit bus per destination block, one buffered
+//                copy per column, same polarity as pix_rst_i
+// cnt_rst_i    : synchronous, active high. Row/column -> 0. Does NOT touch pix_rst
+// row_adv_i    : synchronous. +1 row per rising clk_i edge while high, 159 -> 0
+// col_adv_i    : synchronous. +1 column per rising clk_i edge while high, 31 -> 0
+// row_sel_o    : registered one-hot row select
+// col_selK_o   : K = 0..7, one 32-bit bus per destination block, all eight carry
+//                the same registered one-hot column select
+//
+// Every output bit has its own driver; no two output bits share a net.
 //
 // All synchronous inputs must meet setup/hold to clk_i (no synchronizers here).
 // State is undefined after power-up: assert cnt_rst_i for >= 1 clock.
@@ -20,12 +24,30 @@ module cis_ctrl (
     input  wire         cnt_rst_i,
     input  wire         row_adv_i,
     input  wire         col_adv_i,
-    output wire [31:0]  pix_rst_o,
+
+    output wire [31:0]  pix_rst0_o,
+    output wire [31:0]  pix_rst1_o,
+    output wire [31:0]  pix_rst2_o,
+    output wire [31:0]  pix_rst3_o,
+    output wire [31:0]  pix_rst4_o,
+    output wire [31:0]  pix_rst5_o,
+    output wire [31:0]  pix_rst6_o,
+    output wire [31:0]  pix_rst7_o,
+
     output wire [159:0] row_sel_o,
-    output wire [31:0]  col_sel_o
+
+    output wire [31:0]  col_sel0_o,
+    output wire [31:0]  col_sel1_o,
+    output wire [31:0]  col_sel2_o,
+    output wire [31:0]  col_sel3_o,
+    output wire [31:0]  col_sel4_o,
+    output wire [31:0]  col_sel5_o,
+    output wire [31:0]  col_sel6_o,
+    output wire [31:0]  col_sel7_o
 );
     localparam integer N_ROWS = 160;
     localparam integer N_COLS = 32;
+    localparam integer N_BLK  = 8;      // fixed by the port list above
     localparam [7:0] LAST_ROW = 8'd159;
     localparam [4:0] LAST_COL = 5'd31;
 
@@ -60,28 +82,54 @@ module cis_ctrl (
             col_sel_q[c] <= (col_next == c[4:0]);
     end
 
-    // ------------------------------------------------------ output drivers
-    // Pixel reset tree: input -> 1 root -> 4 branches -> 8 columns each.
-    // Fanout stays below 10 and every column has the same number of stages.
-    localparam integer PIX_GRP = 8;
-    wire                      pix_rst_root;
-    wire [N_COLS/PIX_GRP-1:0] pix_rst_branch;
+    // ---------------------------------------------------- block port mapping
+    // Flat index = block * 32 + column.
+    wire [N_BLK*N_COLS-1:0] pix_rst_flat;
+    wire [N_BLK*N_COLS-1:0] col_sel_flat;
+
+    assign {pix_rst7_o, pix_rst6_o, pix_rst5_o, pix_rst4_o,
+            pix_rst3_o, pix_rst2_o, pix_rst1_o, pix_rst0_o} = pix_rst_flat;
+
+    assign {col_sel7_o, col_sel6_o, col_sel5_o, col_sel4_o,
+            col_sel3_o, col_sel2_o, col_sel1_o, col_sel0_o} = col_sel_flat;
+
+    // ------------------------------------------------------ pixel reset tree
+    // input -> 1 root -> 8 blocks -> 4 groups per block -> 8 columns per group
+    // Max fanout 8; every output has 4 cis_outbuf stages.
+    localparam integer PIX_GRP   = 8;                   // columns per group
+    localparam integer GRP_P_BLK = N_COLS / PIX_GRP;    // groups per block
+
+    wire                       pix_rst_root;
+    wire [N_BLK-1:0]           pix_rst_blk;
+    wire [N_BLK*GRP_P_BLK-1:0] pix_rst_grp;
 
     cis_outbuf u_pix_root (.a(pix_rst_i), .y(pix_rst_root));
 
+    // ---------------------------------------------------- column select tree
+    // flip-flop -> 1 stem buffer per column -> 8 block outputs
+    wire [N_COLS-1:0] col_sel_stem;
+
     genvar i;
     generate
-        for (i = 0; i < N_COLS/PIX_GRP; i = i + 1) begin : g_pix_branch
-            cis_outbuf u_buf (.a(pix_rst_root), .y(pix_rst_branch[i]));
+        for (i = 0; i < N_BLK; i = i + 1) begin : g_pix_blk
+            cis_outbuf u_buf (.a(pix_rst_root), .y(pix_rst_blk[i]));
         end
-        for (i = 0; i < N_COLS; i = i + 1) begin : g_pix
-            cis_outbuf u_buf (.a(pix_rst_branch[i/PIX_GRP]), .y(pix_rst_o[i]));
+        for (i = 0; i < N_BLK*GRP_P_BLK; i = i + 1) begin : g_pix_grp
+            cis_outbuf u_buf (.a(pix_rst_blk[i/GRP_P_BLK]), .y(pix_rst_grp[i]));
         end
+        for (i = 0; i < N_BLK*N_COLS; i = i + 1) begin : g_pix
+            cis_outbuf u_buf (.a(pix_rst_grp[i/PIX_GRP]), .y(pix_rst_flat[i]));
+        end
+
+        for (i = 0; i < N_COLS; i = i + 1) begin : g_col_stem
+            cis_outbuf u_buf (.a(col_sel_q[i]), .y(col_sel_stem[i]));
+        end
+        for (i = 0; i < N_BLK*N_COLS; i = i + 1) begin : g_col
+            cis_outbuf u_buf (.a(col_sel_stem[i % N_COLS]), .y(col_sel_flat[i]));
+        end
+
         for (i = 0; i < N_ROWS; i = i + 1) begin : g_row
             cis_outbuf u_buf (.a(row_sel_q[i]), .y(row_sel_o[i]));
-        end
-        for (i = 0; i < N_COLS; i = i + 1) begin : g_col
-            cis_outbuf u_buf (.a(col_sel_q[i]), .y(col_sel_o[i]));
         end
     endgenerate
 endmodule

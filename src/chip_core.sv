@@ -45,20 +45,9 @@ module chip_core #(
     assign bidir_pd = '0;
 
     logic _unused;
-    assign _unused = &bidir_in;
+    assign _unused = &{bidir_in, rst_n, input_in};
 
-    logic [NUM_BIDIR_PADS-1:0] count;
-
-    always_ff @(posedge clk) begin
-        if (!rst_n) begin
-            count <= '0;
-        end else if (&input_in) begin
-            count <= count + 1'b1;
-        end
-    end
-
-    assign bidir_out = count;
-
+    assign bidir_out = '0;   // or route debug signals here
     wire pixel_read;
 
     wire [159:0] row_sel;

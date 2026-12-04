@@ -148,6 +148,7 @@ module chip_top #(
     );
     
     // Normal input
+    (* keep *)
     `gf180mcu_xxx_io__in_c rst_n_pad (
         `ifdef USE_POWER_PINS
         .DVDD   (DVDD),

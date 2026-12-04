@@ -143,8 +143,8 @@ module cis_outbuf (
     (* keep *) wire obuf_mid;
 
     /* verilator lint_off PINMISSING */
-    (* keep *) gf180mcu_fd_sc_mcu7t5v0__buf_4  u_obuf_pre (.I(a),        .Z(obuf_mid));
-    (* keep *) gf180mcu_fd_sc_mcu7t5v0__buf_20 u_obuf_drv (.I(obuf_mid), .Z(y));
+    (* keep *) gf180mcu_as_sc_mcu7t3v3__buff_4  u_obuf_pre (.A(a),        .Y(obuf_mid));
+    (* keep *) gf180mcu_as_sc_mcu7t3v3__buff_16 u_obuf_drv (.A(obuf_mid), .Y(y));
     /* verilator lint_on PINMISSING */
 endmodule
 

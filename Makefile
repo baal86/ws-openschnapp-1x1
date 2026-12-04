@@ -16,9 +16,9 @@ PDK_COMMIT ?= 2fdf40d5736413bb321c31418462aefc17b919b8
 # gf180mcu_osu_sc_gp12t3v3 (broken)
 
 ifeq ($(SCL),default)
-    SCL = gf180mcu_fd_sc_mcu7t5v0
+    SCL = gf180mcu_as_sc_mcu7t3v3
 endif
-SCL ?= gf180mcu_fd_sc_mcu7t5v0
+SCL ?= gf180mcu_as_sc_mcu7t3v3
 
 # Available PAD libraries:
 # gf180mcu_fd_io

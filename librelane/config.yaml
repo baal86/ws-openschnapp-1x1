@@ -302,17 +302,17 @@ MACROS:
         location: [450, 3880]
         orientation: N
 
-  analog:
-      gds:
-        - dir::../routing/gds/analog.gds
-      lef:
-        - dir::../routing/lef/analog.lef
-      vh:
-        - dir::../routing/src/analog.v
-      instances:
-        i_chip_core.u_route:
-          location: [0.0, 0.0]
-          orientation: N
+#  analog:
+#      gds:
+#        - dir::../routing/gds/analog.gds
+#      lef:
+#        - dir::../routing/lef/analog.lef
+#      vh:
+#        - dir::../routing/src/analog.v
+#      instances:
+#        i_chip_core.u_route:
+#          location: [0.0, 0.0]
+#          orientation: N
 
 # This is an alternative method compared to
 # specifying the power connections in the RTL

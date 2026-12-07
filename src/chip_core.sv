@@ -194,9 +194,9 @@ module chip_core #(
         .pix_rst7_o (pix_rst7)
     );
 
-    (* keep *)
-    analog u_route (
-    );
+//    (* keep *)
+//    analog u_route (
+//    );
 
 endmodule
 

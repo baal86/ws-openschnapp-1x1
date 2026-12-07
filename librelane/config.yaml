@@ -271,7 +271,7 @@ MACROS:
     lef:
       - dir::../analog/lef/ip_pixel_column_w.lef
     vh:
-      - dir::../analog/src/ip_pixel_column_w.v
+      - dir::../analog/src/ip_pixel_column_w.bb.v
     lib:
       "*":                                      # which corners (wildcard)
         - dir::../analog/lib/ip_pixel_column_w.lib      # files for those corners

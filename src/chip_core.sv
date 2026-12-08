@@ -60,9 +60,13 @@ module chip_core #(
             .VSS     (VSS),
         `endif
         .sf_out(analog[7:0]),
-        .buf_out(analog[15:8])
+        .buf_out(analog[15:8]),
+        .col_reset(pix_rst),
+        .col_select(col_sel),
+        .row_select(row_sel)
     );
 
+    (* keep *)
     cis_ctrl ctrl (
         .clk_i     (clk),
         .pix_rst_i (input_in[0]),

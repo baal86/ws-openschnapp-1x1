@@ -71,99 +71,13 @@ module chip_core #(
     wire [31:0]  pix_rst7;
 
     (* keep *)
-    ip_pixel_column_w u_pixel_c1 (
+    ip_pixel_array u_pixel_array (
         `ifdef USE_POWER_PINS
             .vdd     (VDD),
             .vss     (VSS),
         `endif
-        .sf_out(analog[0]),
-        .buf_out(analog[1]),
-        .col_read(col_sel0),
-        .col_reset(pix_rst0)
-    );
-
-    (* keep *)
-    ip_pixel_column_w u_pixel_c2 (
-        `ifdef USE_POWER_PINS
-            .vdd     (VDD),
-            .vss     (VSS),
-        `endif
-        .sf_out(analog[2]),
-        .buf_out(analog[3]),
-        .col_read(col_sel1),
-        .col_reset(pix_rst1)
-    );
-
-    (* keep *)
-    ip_pixel_column_w u_pixel_c3 (
-        `ifdef USE_POWER_PINS
-            .vdd     (VDD),
-            .vss     (VSS),
-        `endif
-        .sf_out(analog[4]),
-        .buf_out(analog[5]),
-        .col_read(col_sel2),
-        .col_reset(pix_rst2)
-    );
-
-    (* keep *)
-    ip_pixel_column_w u_pixel_c4 (
-        `ifdef USE_POWER_PINS
-            .vdd     (VDD),
-            .vss     (VSS),
-        `endif
-        .sf_out(analog[6]),
-        .buf_out(analog[7]),
-        .col_read(col_sel3),
-        .col_reset(pix_rst3)
-    );
-
-    (* keep *)
-    ip_pixel_column_w u_pixel_c5 (
-        `ifdef USE_POWER_PINS
-            .vdd     (VDD),
-            .vss     (VSS),
-        `endif
-        .sf_out(analog[8]),
-        .buf_out(analog[9]),
-        .col_read(col_sel4),
-        .col_reset(pix_rst4)
-    );
-
-    (* keep *)
-    ip_pixel_column_w u_pixel_c6 (
-        `ifdef USE_POWER_PINS
-            .vdd     (VDD),
-            .vss     (VSS),
-        `endif
-        .sf_out(analog[10]),
-        .buf_out(analog[11]),
-        .col_read(col_sel5),
-        .col_reset(pix_rst5)
-    );
-
-    (* keep *)
-    ip_pixel_column_w u_pixel_c7 (
-        `ifdef USE_POWER_PINS
-            .vdd     (VDD),
-            .vss     (VSS),
-        `endif
-        .sf_out(analog[12]),
-        .buf_out(analog[13]),
-        .col_read(col_sel6),
-        .col_reset(pix_rst6)
-    );
-
-    (* keep *)
-    ip_pixel_column_w u_pixel_c8 (
-        `ifdef USE_POWER_PINS
-            .vdd     (VDD),
-            .vss     (VSS),
-        `endif
-        .sf_out(analog[14]),
-        .buf_out(analog[15]),
-        .col_read(col_sel7),
-        .col_reset(pix_rst7)
+        .sf_out(analog[7:0]),
+        .buf_out(analog[15:8])
     );
 
     (* keep *)

@@ -68,6 +68,8 @@
               ngspice
 
               xterm
+              
+              git-lfs
             ];
 
             extra-python-packages =

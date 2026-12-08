@@ -130,14 +130,10 @@ sim-view: ## View simulation waveforms in GTKWave
 .PHONY: sim-view
 
 
-openschnapp:
-	mkdir -p openschnapp/src
-	mkdir -p openschnapp/gds
-	mkdir -p openschnapp/lef
-	mkdir -p openschnapp/lib
-	cp librelane/openschnapp.yaml openschnapp/config.yaml
-	cd openschnapp; python scripts/make_array_mag.py
-	cd openschnapp; python scripts/make_array_v.py
-	cd openschnapp; python scripts/make_array_lib.py
-	cd openschnapp/mag; $(MAKE) cleangds gds
 .PHONY: openschnapp
+openschnapp:
+	$(MAKE) -C openschnapp CONFIG=$(CURDIR)/librelane/openschnapp.yaml
+
+.PHONY: clean-openschnapp
+clean-openschnapp:
+	$(MAKE) -C openschnapp CONFIG=$(CURDIR)/librelane/openschnapp.yaml clean

@@ -267,14 +267,14 @@ MACROS:
 
   ip_pixel_array:
     gds:
-      - dir::../analog/gds/ip_pixel_array.gds
+      - dir::../openschnapp/gds/ip_pixel_array.gds
     lef:
-      - dir::../analog/lef/ip_pixel_array.lef
+      - dir::../openschnapp/lef/ip_pixel_array.lef
     vh:
-      - dir::../analog/src/ip_pixel_array.v
+      - dir::../openschnapp/src/ip_pixel_array.v
     lib:
       "*":                                           # which corners (wildcard)
-        - dir::../analog/lib/ip_pixel_array.lib      # files for those corners
+        - dir::../openschnapp/lib/ip_pixel_array.lib      # files for those corners
 
     instances:
       i_chip_core.u_pixel_array :

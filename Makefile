@@ -128,3 +128,12 @@ sim-gl: clone-pdk defines ## Run gate-level simulation with cocotb (after copy-f
 sim-view: ## View simulation waveforms in GTKWave
 	gtkwave cocotb/sim_build/chip_top.fst
 .PHONY: sim-view
+
+
+openschnapp:
+	mkdir openschnapp/src
+	cd openschnapp; python scripts/make_array_mag.py
+	cd openschnapp; python scripts/make_array_v.py
+	cd openschnapp; python scripts/make_array_lib.py
+	cd openschnapp/mag; $(MAKE) cleangds gds
+.PHONY: openschnapp

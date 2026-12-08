@@ -131,7 +131,11 @@ sim-view: ## View simulation waveforms in GTKWave
 
 
 openschnapp:
-	mkdir openschnapp/src
+	mkdir -p openschnapp/src
+	mkdir -p openschnapp/gds
+	mkdir -p openschnapp/lef
+	mkdir -p openschnapp/lib
+	cp librelane/openschnapp.yaml openschnapp/config.yaml
 	cd openschnapp; python scripts/make_array_mag.py
 	cd openschnapp; python scripts/make_array_v.py
 	cd openschnapp; python scripts/make_array_lib.py

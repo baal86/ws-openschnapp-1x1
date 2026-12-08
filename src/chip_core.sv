@@ -48,27 +48,10 @@ module chip_core #(
     assign _unused = &{bidir_in, rst_n, input_in};
 
     assign bidir_out = '0;   // or route debug signals here
-    wire pixel_read;
 
-    wire [159:0] row_sel;
-
-    wire [31:0]  col_sel0;
-    wire [31:0]  col_sel1;
-    wire [31:0]  col_sel2;
-    wire [31:0]  col_sel3;
-    wire [31:0]  col_sel4;
-    wire [31:0]  col_sel5;
-    wire [31:0]  col_sel6;
-    wire [31:0]  col_sel7;
-
-    wire [31:0]  pix_rst0;
-    wire [31:0]  pix_rst1;
-    wire [31:0]  pix_rst2;
-    wire [31:0]  pix_rst3;
-    wire [31:0]  pix_rst4;
-    wire [31:0]  pix_rst5;
-    wire [31:0]  pix_rst6;
-    wire [31:0]  pix_rst7;
+    wire [191:0] row_sel;
+    wire [255:0] col_sel;
+    wire [255:0] pix_rst;
 
     (* keep *)
     ip_pixel_array u_pixel_array (
@@ -80,33 +63,18 @@ module chip_core #(
         .buf_out(analog[15:8])
     );
 
-    (* keep *)
     cis_ctrl ctrl (
         .clk_i     (clk),
         .pix_rst_i (input_in[0]),
         .cnt_rst_i (input_in[1]),
         .row_adv_i (input_in[2]),
         .col_adv_i (input_in[3]),
+
         .row_sel_o (row_sel),
-
-        .col_sel0_o (col_sel0),
-        .col_sel1_o (col_sel1),
-        .col_sel2_o (col_sel2),
-        .col_sel3_o (col_sel3),
-        .col_sel4_o (col_sel4),
-        .col_sel5_o (col_sel5),
-        .col_sel6_o (col_sel6),
-        .col_sel7_o (col_sel7),
-
-        .pix_rst0_o (pix_rst0),
-        .pix_rst1_o (pix_rst1),
-        .pix_rst2_o (pix_rst2),
-        .pix_rst3_o (pix_rst3),
-        .pix_rst4_o (pix_rst4),
-        .pix_rst5_o (pix_rst5),
-        .pix_rst6_o (pix_rst6),
-        .pix_rst7_o (pix_rst7)
+        .col_sel_o (col_sel),
+        .pix_rst_o (pix_rst)
     );
+
 
 //    (* keep *)
 //    analog u_route (

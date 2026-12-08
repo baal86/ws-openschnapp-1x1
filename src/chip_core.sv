@@ -56,8 +56,8 @@ module chip_core #(
     (* keep *)
     ip_pixel_array u_pixel_array (
         `ifdef USE_POWER_PINS
-            .vdd     (VDD),
-            .vss     (VSS),
+            .VDD     (VDD),
+            .VSS     (VSS),
         `endif
         .sf_out(analog[7:0]),
         .buf_out(analog[15:8])

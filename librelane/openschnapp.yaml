@@ -1,8 +1,8 @@
 pitch:    15      # in um
 scale:    0.05    # magic internal units
 outputs:  8       # number of video outputs
-columns:  32      # columns per video output
-rows:     192      # number of rows
+columns:  24      # columns per video output
+rows:     144     # number of rows
 rotate:   90
 
 pixel:
@@ -19,6 +19,6 @@ right:
 column_switch:
   ip: "ip_column_switch"
   ip_first: "ip_column_switch_first"
-  height: 3 
+  height: 3
 
 

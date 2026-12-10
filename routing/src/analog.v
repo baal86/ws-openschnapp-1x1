@@ -1,5 +1,0 @@
-(* blackbox *)
-module analog (
-);
-
-endmodule

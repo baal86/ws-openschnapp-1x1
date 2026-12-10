@@ -1,0 +1,9 @@
+magic
+tech gf180mcuD
+timestamp 1796917979
+<< metal2 >>
+rect 0 0 100 1500
+<< labels >>
+flabel metal2 s 0 0 100 1500 0 FreeSans 160 0 0 0 pad
+port 0 nsew signal inout
+<< end >>

@@ -49,6 +49,9 @@ module chip_core #(
 
     assign bidir_out = '0;   // or route debug signals here
 
+    wire [NUM_ANALOG_PADS-1:0] analog_shim;
+
+
     wire [191:0] row_sel;
     wire [255:0] col_sel;
     wire [255:0] pix_rst;
@@ -59,8 +62,8 @@ module chip_core #(
             .VDD     (VDD),
             .VSS     (VSS),
         `endif
-        .sf_out(analog[7:0]),
-        .buf_out(analog[15:8]),
+        .sf_out(analog_shim[7:0]),
+        .buf_out(analog_shim[15:8]),
         .col_reset(pix_rst),
         .col_select(col_sel),
         .row_select(row_sel)
@@ -79,10 +82,10 @@ module chip_core #(
         .pix_rst_o (pix_rst)
     );
 
-
-//    (* keep *)
-//    analog u_route (
-//    );
+    (* keep *)
+    analog_shim u_shim_analog2 (
+        .pad(analog_shim[2])
+    );
 
 endmodule
 

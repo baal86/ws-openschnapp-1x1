@@ -62,6 +62,9 @@ IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_ws_ip__logo
 - gf180mcu_ws_ip__marker
 
+EXTRA_EXCLUDED_CELLS:
+- gf180mcu_as_sc_mcu7t3v3__dyn_dfxtp_2
+
 # Clock
 CLOCK_PORT: clk_PAD
 CLOCK_NET: clk_pad/Y
@@ -278,7 +281,7 @@ MACROS:
 
     instances:
       i_chip_core.u_pixel_array :
-        location: [450, 520]
+        location: [520, 600]
         orientation: N
 
 #  analog:

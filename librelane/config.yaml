@@ -345,6 +345,8 @@ MACROS:
         - dir::../routing/gds/analog_shim.gds
       lef:
         - dir::../routing/lef/analog_shim.lef
+      nl:
+        - dir::../routing/src/analog_shim.nl.v
       vh:
         - dir::../routing/src/analog_shim.v
       instances:        
@@ -402,3 +404,5 @@ MACROS:
 # specifying the power connections in the RTL
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.u_pixel_array VDD VSS VDD VSS"
+
+LVS_INCLUDE_MARCO_NETLISTS: true

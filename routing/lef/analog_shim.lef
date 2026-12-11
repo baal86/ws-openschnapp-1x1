@@ -8,7 +8,7 @@ MACRO analog_shim
   ORIGIN 0.000 0.000 ;
   SIZE 5.000 BY 75.000 ;
   PIN pad
-    DIRECTION INPUT ;
+    DIRECTION INOUT ;
     USE SIGNAL ;
     PORT
       LAYER Metal2 ;
@@ -16,7 +16,7 @@ MACRO analog_shim
     END
   END pad
   PIN route
-    DIRECTION INPUT ;
+    DIRECTION INOUT ;
     USE SIGNAL ;
     PORT
       LAYER Metal2 ;

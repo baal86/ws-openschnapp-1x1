@@ -391,10 +391,10 @@ MACROS:
           location: [376, 4528]
           orientation: N        
         i_chip_core.u_shim_analog14:
-          location: [488, 4746]
+          location: [488, 4741]
           orientation: E
         i_chip_core.u_shim_analog15:
-          location: [668, 4746]
+          location: [668, 4741]
           orientation: E
 
 

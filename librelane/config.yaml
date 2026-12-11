@@ -352,6 +352,26 @@ MACROS:
         i_chip_core.u_shim_analog7:
           location: [376, 2418]
           orientation: N
+        i_chip_core.u_shim_analog8:
+          location: [376, 3051]
+          orientation: N
+        i_chip_core.u_shim_analog9:
+          location: [376, 3262]
+          orientation: N
+        i_chip_core.u_shim_analog10:
+          location: [376, 3473]
+          orientation: N
+        i_chip_core.u_shim_analog11:
+          location: [376, 3684]
+          orientation: N
+        i_chip_core.u_shim_analog12:
+          location: [376, 4317]
+          orientation: N
+        i_chip_core.u_shim_analog13:
+          location: [376, 4528]
+          orientation: N
+
+
 
 # This is an alternative method compared to
 # specifying the power connections in the RTL

@@ -4,6 +4,9 @@ module analog_shim (
 	inout wire route
 );
 
-assign pad = route;
+`ifndef VERILATOR
+    assign pad = route;
+    assign route = pad;
+`endif
 
 endmodule

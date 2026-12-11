@@ -51,7 +51,6 @@ module chip_core #(
 
     wire [NUM_ANALOG_PADS-1:0] analog_shim;
 
-
     wire [191:0] row_sel;
     wire [255:0] col_sel;
     wire [255:0] pix_rst;
@@ -82,12 +81,12 @@ module chip_core #(
         .pix_rst_o (pix_rst)
     );
 
-    (* keep *) analog_shim u_shim_analog2 ( .pad(analog_shim[2]));
-    (* keep *) analog_shim u_shim_analog3 ( .pad(analog_shim[3]));
-    (* keep *) analog_shim u_shim_analog4 ( .pad(analog_shim[4]));
-    (* keep *) analog_shim u_shim_analog5 ( .pad(analog_shim[5]));
-    (* keep *) analog_shim u_shim_analog6 ( .pad(analog_shim[6]));
-    (* keep *) analog_shim u_shim_analog7 ( .pad(analog_shim[7]));
+    (* keep *) analog_shim u_shim_analog2 ( .pad(analog[2]), .route(analog_shim[2]));
+    (* keep *) analog_shim u_shim_analog3 ( .pad(analog[3]), .route(analog_shim[3]));
+    (* keep *) analog_shim u_shim_analog4 ( .pad(analog[4]), .route(analog_shim[4]));
+    (* keep *) analog_shim u_shim_analog5 ( .pad(analog[5]), .route(analog_shim[5]));
+    (* keep *) analog_shim u_shim_analog6 ( .pad(analog[6]), .route(analog_shim[6]));
+    (* keep *) analog_shim u_shim_analog7 ( .pad(analog[7]), .route(analog_shim[7]));
 
 
 endmodule

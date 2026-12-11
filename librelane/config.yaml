@@ -61,9 +61,23 @@ IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_ws_ip__project_id
 - gf180mcu_ws_ip__logo
 - gf180mcu_ws_ip__marker
+- u_shim_analog0
+- u_shim_analog1
 - u_shim_analog2
 - u_shim_analog3
 - u_shim_analog4
+- u_shim_analog5
+- u_shim_analog6
+- u_shim_analog7
+- u_shim_analog8
+- u_shim_analog9
+- u_shim_analog10
+- u_shim_analog11
+- u_shim_analog12
+- u_shim_analog13
+- u_shim_analog14
+- u_shim_analog15
+
 
 EXTRA_EXCLUDED_CELLS:
 - gf180mcu_as_sc_mcu7t3v3__dyn_dfxtp_2
@@ -378,10 +392,10 @@ MACROS:
           orientation: N        
         i_chip_core.u_shim_analog14:
           location: [488, 4746]
-          orientation: N
+          orientation: E
         i_chip_core.u_shim_analog15:
           location: [668, 4746]
-          orientation: N
+          orientation: E
 
 
 # This is an alternative method compared to

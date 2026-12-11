@@ -1,4 +1,4 @@
-`ifndef LV
+`ifndef LVS
 (* blackbox *)
 `endif
 module analog_shim (

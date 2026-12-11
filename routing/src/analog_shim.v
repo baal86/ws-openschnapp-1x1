@@ -1,4 +1,4 @@
-`ifndef LVS
+`ifdef VERILATOR
 (* blackbox *)
 `endif
 module analog_shim (
@@ -6,7 +6,7 @@ module analog_shim (
 	inout wire route
 );
 
-`ifdef LVS
+`ifndef VERILATOR
     assign pad = route;
     assign route = pad;
 `endif

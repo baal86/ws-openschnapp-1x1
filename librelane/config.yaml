@@ -402,8 +402,3 @@ MACROS:
 # specifying the power connections in the RTL
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.u_pixel_array VDD VSS VDD VSS"
-
-LVS_FLATTEN_CELLS:
-  - analog_shim
-
-

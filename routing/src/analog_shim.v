@@ -4,4 +4,6 @@ module analog_shim (
 	inout wire route
 );
 
+assign pad = route;
+
 endmodule

@@ -61,22 +61,22 @@ IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_ws_ip__project_id
 - gf180mcu_ws_ip__logo
 - gf180mcu_ws_ip__marker
-- u_shim_analog0
-- u_shim_analog1
-- u_shim_analog2
-- u_shim_analog3
-- u_shim_analog4
-- u_shim_analog5
-- u_shim_analog6
-- u_shim_analog7
-- u_shim_analog8
-- u_shim_analog9
-- u_shim_analog10
-- u_shim_analog11
-- u_shim_analog12
-- u_shim_analog13
-- u_shim_analog14
-- u_shim_analog15
+- i_chip_core.u_shim_analog0
+- i_chip_core.u_shim_analog1
+- i_chip_core.u_shim_analog2
+- i_chip_core.u_shim_analog3
+- i_chip_core.u_shim_analog4
+- i_chip_core.u_shim_analog5
+- i_chip_core.u_shim_analog6
+- i_chip_core.u_shim_analog7
+- i_chip_core.u_shim_analog8
+- i_chip_core.u_shim_analog9
+- i_chip_core.u_shim_analog10
+- i_chip_core.u_shim_analog11
+- i_chip_core.u_shim_analog12
+- i_chip_core.u_shim_analog13
+- i_chip_core.u_shim_analog14
+- i_chip_core.u_shim_analog15
 
 
 EXTRA_EXCLUDED_CELLS:

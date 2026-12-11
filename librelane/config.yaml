@@ -61,6 +61,9 @@ IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_ws_ip__project_id
 - gf180mcu_ws_ip__logo
 - gf180mcu_ws_ip__marker
+- u_shim_analog2
+- u_shim_analog3
+- u_shim_analog4
 
 EXTRA_EXCLUDED_CELLS:
 - gf180mcu_as_sc_mcu7t3v3__dyn_dfxtp_2
@@ -148,6 +151,46 @@ MAGIC_GDS_FLATGLOB:
 - "xdec32_*"
 - "sa_*"
 
+NON_DEFAULT_RULES:
+  NDR_analog:
+    width:
+      - Metal1
+      - "2.00"
+      - Metal2
+      - "2.00"
+      - Metal3
+      - "2.00"
+      - Metal4
+      - "2.00"
+    spacing:
+      - Metal1
+      - "0.50"
+      - Metal2
+      - "0.50"
+      - Metal3
+      - "0.50"
+      - Metal4
+      - "0.50"
+    via:
+      - Via1_2X2_0_60_10_60_H_H
+      - Via1_2X2_0_60_10_60_H_V
+      - Via1_2X2_0_60_10_60_V_H
+      - Via1_2X2_0_60_10_60_V_V
+      - Via2_2X2_0_60_10_60_H_H
+      - Via2_2X2_0_60_10_60_H_V
+      - Via2_2X2_0_60_10_60_V_H
+      - Via2_2X2_0_60_10_60_V_V
+      - Via3_2X2_0_60_10_60_H_H
+      - Via3_2X2_0_60_10_60_H_V
+      - Via3_2X2_0_60_10_60_V_H
+      - Via3_2X2_0_60_10_60_V_V
+
+DRT_ASSIGN_NDR:
+  "analog_shim": NDR_analog
+
+DRT_DISABLE_AUTO_TAPER:
+- "analog_shim"
+
 # Since we cannot meet the minimum density limit on Metal2,
 # ignore active metal on previous and subsequent layers
 # (DM.5_DM.7 and DM.4_DM.6). Dummy metal is moved to active
@@ -169,7 +212,7 @@ KLAYOUT_PROPERTIES: dir::gf180mcu_render.lyp
 # workers * threads should equal the available
 # hardware threads for a best possible utilization.
 
-KLAYOUT_DRC_THREADS: 1
+KLAYOUT_DRC_THREADS: 16
 
 # "max" equals max hardware threads
 KLAYOUT_DRC_OPTIONS:
@@ -275,8 +318,8 @@ MACROS:
     vh:
       - dir::../openschnapp/src/ip_pixel_array.v
     lib:
-      "*":                                           # which corners (wildcard)
-        - dir::../openschnapp/lib/ip_pixel_array.lib      # files for those corners
+      "*":
+        - dir::../openschnapp/lib/ip_pixel_array.lib
 
     instances:
       i_chip_core.u_pixel_array :
@@ -294,8 +337,25 @@ MACROS:
         i_chip_core.u_shim_analog2:
           location: [376, 1363]
           orientation: N
+        i_chip_core.u_shim_analog3:
+          location: [376, 1574]
+          orientation: N
+        i_chip_core.u_shim_analog4:
+          location: [376, 1785]
+          orientation: N
+        i_chip_core.u_shim_analog5:
+          location: [376, 1996]
+          orientation: N
+        i_chip_core.u_shim_analog6:
+          location: [376, 2207]
+          orientation: N
+        i_chip_core.u_shim_analog7:
+          location: [376, 2418]
+          orientation: N
 
 # This is an alternative method compared to
 # specifying the power connections in the RTL
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.u_pixel_array VDD VSS VDD VSS"
+
+

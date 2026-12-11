@@ -82,10 +82,13 @@ module chip_core #(
         .pix_rst_o (pix_rst)
     );
 
-    (* keep *)
-    analog_shim u_shim_analog2 (
-        .pad(analog_shim[2])
-    );
+    (* keep *) analog_shim u_shim_analog2 ( .pad(analog_shim[2]));
+    (* keep *) analog_shim u_shim_analog3 ( .pad(analog_shim[3]));
+    (* keep *) analog_shim u_shim_analog4 ( .pad(analog_shim[4]));
+    (* keep *) analog_shim u_shim_analog5 ( .pad(analog_shim[5]));
+    (* keep *) analog_shim u_shim_analog6 ( .pad(analog_shim[6]));
+    (* keep *) analog_shim u_shim_analog7 ( .pad(analog_shim[7]));
+
 
 endmodule
 

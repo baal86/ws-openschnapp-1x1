@@ -62,24 +62,24 @@ module chip_core #(
             .VSS     (VSS),
         `endif
         .sf_out({
-                    analog_shim[0],
-                    analog_shim[2],
-                    analog_shim[4],
-                    analog_shim[6],
-                    analog_shim[8],
-                    analog_shim[10],
+                    analog_shim[14],
                     analog_shim[12],
-                    analog_shim[14]
+                    analog_shim[10],
+                    analog_shim[8],
+                    analog_shim[6],
+                    analog_shim[4],
+                    analog_shim[2],
+                    analog_shim[0]
                 }),
         .buf_out({
-                    analog_shim[1],
-                    analog_shim[3],
-                    analog_shim[5],
-                    analog_shim[7],
-                    analog_shim[9],
-                    analog_shim[11],
+                    analog_shim[15],
                     analog_shim[13],
-                    analog_shim[15]
+                    analog_shim[11],
+                    analog_shim[9],
+                    analog_shim[7],
+                    analog_shim[5],
+                    analog_shim[3],
+                    analog_shim[1]
                 }),
         .col_reset(pix_rst),
         .col_select(col_sel),

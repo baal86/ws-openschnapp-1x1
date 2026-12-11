@@ -333,7 +333,13 @@ MACROS:
         - dir::../routing/lef/analog_shim.lef
       vh:
         - dir::../routing/src/analog_shim.v
-      instances:
+      instances:        
+        i_chip_core.u_shim_analog0:
+          location: [1029, 376]
+          orientation: W
+        i_chip_core.u_shim_analog1:
+          location: [849, 376]
+          orientation: W
         i_chip_core.u_shim_analog2:
           location: [376, 1363]
           orientation: N
@@ -369,8 +375,13 @@ MACROS:
           orientation: N
         i_chip_core.u_shim_analog13:
           location: [376, 4528]
+          orientation: N        
+        i_chip_core.u_shim_analog14:
+          location: [488, 4746]
           orientation: N
-
+        i_chip_core.u_shim_analog15:
+          location: [668, 4746]
+          orientation: N
 
 
 # This is an alternative method compared to

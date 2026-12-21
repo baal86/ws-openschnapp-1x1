@@ -9,3 +9,4 @@ array:
 
 layout:
   rotation: 90
+  row_select_side: right

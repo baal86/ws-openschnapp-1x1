@@ -113,6 +113,8 @@ jobs:
         with:
           name: ${{ matrix.slot }}_${{ matrix.domain }}_gds
           path: final/gds/*
+          if-no-files-found: error
+          overwrite: true
       - name: Upload image
         if: success() || failure()
         uses: actions/upload-artifact@v7
@@ -126,3 +128,10 @@ jobs:
           # cocotb also returns 0 upon failure
           # check the simulation results
           ! grep failure cocotb/sim_build/results.xml
+  precheck:
+    name: Wafer Space precheck
+    needs: chip
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/precheck.yml

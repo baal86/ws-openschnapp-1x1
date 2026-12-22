@@ -1,0 +1,88 @@
+name: Wafer Space precheck
+
+on:
+  workflow_call:
+    inputs:
+      source_run_id:
+        description: "Optional CI run ID (defaults to the calling run)"
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "CI workflow run ID containing default_default_gds"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  precheck:
+    name: Check the layout
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check out Wafer Space precheck
+        uses: actions/checkout@v6
+        with:
+          repository: wafer-space/gf180mcu-precheck
+          # Pin the official precheck and its PDK/tool versions for reproducibility.
+          ref: f4fd988132611075e1ddb874bc0feefbf37a0baf
+          path: precheck
+          persist-credentials: false
+
+      - name: Download built layout
+        uses: actions/download-artifact@v8
+        with:
+          name: default_default_gds
+          path: final/gds
+          # For a reusable workflow call, use the current run's artifact.
+          # Standalone manual dispatch can use an earlier CI run.
+          github-token: ${{ inputs.source_run_id && github.token || '' }}
+          run-id: ${{ inputs.source_run_id || github.run_id }}
+
+      - name: Validate layout artifact
+        env:
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || github.run_id }}
+        run: |
+          test -s final/gds/chip_top.gds
+          {
+            echo "Source CI run: $SOURCE_RUN_ID"
+            echo 'SHA-256:'
+            sha256sum final/gds/chip_top.gds
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup Nix
+        uses: ./.github/actions/setup_nix
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          nix_cache_domain: ${{ vars.NIX_CACHE }}
+          nix_public_key: ${{ vars.NIX_PUBLIC_KEY }}
+
+      - name: Run Wafer Space precheck
+        working-directory: precheck
+        env:
+          PDK: gf180mcuD
+          PDK_ROOT: ${{ github.workspace }}/precheck/gf180mcu
+        run: |
+          nix develop --command make clone-pdk
+          # Limit parallel workers for the full-size sensor on hosted runners.
+          nix develop --command python3 precheck.py \
+            --input "$GITHUB_WORKSPACE/final/gds/chip_top.gds" \
+            --top chip_top --slot 1x1 --cob \
+            --threads 4 --workers 1
+
+      - name: Upload precheck reports
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wafer-space-precheck
+          path: |
+            precheck/runs/*/*/reports/
+            precheck/runs/*/*/*.log
+          overwrite: true

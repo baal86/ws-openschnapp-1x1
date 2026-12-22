@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "CI workflow run ID containing default_default_gds"
+        description: "CI workflow run ID containing openschnapp_gds"
         required: true
         type: string
 
@@ -39,7 +39,7 @@ jobs:
       - name: Download built layout
         uses: actions/download-artifact@v8
         with:
-          name: default_default_gds
+          name: openschnapp_gds
           path: final/gds
           # For a reusable workflow call, use the current run's artifact.
           # Standalone manual dispatch can use an earlier CI run.

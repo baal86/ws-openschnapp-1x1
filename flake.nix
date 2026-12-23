@@ -62,6 +62,8 @@
               gnumake
               gnugrep
               gawk
+              glow
+              pandoc
 
               # Simulation
               iverilog
@@ -77,6 +79,8 @@
               xterm
               
               git-lfs
+            ] ++ lib.optionals stdenv.hostPlatform.isLinux [
+              xdg-utils
             ];
 
             extra-python-packages =

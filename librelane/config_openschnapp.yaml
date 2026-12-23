@@ -5,7 +5,7 @@ family: nd2ps_15um
 array:
   rows: 192
   columns: 256
-  outputs: 8
+  outputs: 4
 
 layout:
   rotation: 90

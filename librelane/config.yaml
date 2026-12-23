@@ -353,54 +353,29 @@ MACROS:
           - dir::../routing/lib/analog_shim.lib
       instances:
         i_chip_core.u_shim_analog0:
-          location: [1029, 376]
-          orientation: W
-        i_chip_core.u_shim_analog1:
-          location: [849, 376]
-          orientation: W
-        i_chip_core.u_shim_analog2:
           location: [376, 1363]
           orientation: N
-        i_chip_core.u_shim_analog3:
+        i_chip_core.u_shim_analog1:
           location: [376, 1574]
           orientation: N
-        i_chip_core.u_shim_analog4:
+        i_chip_core.u_shim_analog2:
           location: [376, 1785]
           orientation: N
-        i_chip_core.u_shim_analog5:
+        i_chip_core.u_shim_analog3:
           location: [376, 1996]
           orientation: N
-        i_chip_core.u_shim_analog6:
+        i_chip_core.u_shim_analog4:
           location: [376, 2207]
           orientation: N
-        i_chip_core.u_shim_analog7:
+        i_chip_core.u_shim_analog5:
           location: [376, 2418]
           orientation: N
-        i_chip_core.u_shim_analog8:
+        i_chip_core.u_shim_analog6:
           location: [376, 3051]
           orientation: N
-        i_chip_core.u_shim_analog9:
+        i_chip_core.u_shim_analog7:
           location: [376, 3262]
           orientation: N
-        i_chip_core.u_shim_analog10:
-          location: [376, 3473]
-          orientation: N
-        i_chip_core.u_shim_analog11:
-          location: [376, 3684]
-          orientation: N
-        i_chip_core.u_shim_analog12:
-          location: [376, 4317]
-          orientation: N
-        i_chip_core.u_shim_analog13:
-          location: [376, 4528]
-          orientation: N
-        i_chip_core.u_shim_analog14:
-          location: [488, 4741]
-          orientation: E
-        i_chip_core.u_shim_analog15:
-          location: [668, 4741]
-          orientation: E
-
 
 # This is an alternative method compared to
 # specifying the power connections in the RTL

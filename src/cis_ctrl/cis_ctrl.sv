@@ -20,7 +20,7 @@
 module cis_ctrl #(
     parameter integer N_ROWS      = 192,
     parameter integer N_COLS      = 256,
-    parameter integer COLS_PER_CH = 32
+    parameter integer COLS_PER_CH = 64
 ) (
     input logic clk_i,
     input logic rst_i,

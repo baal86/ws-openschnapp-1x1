@@ -65,20 +65,12 @@ module chip_core #(
             .VSS     (VSS),
         `endif
         .sf_out({
-                    analog_shim[14],
-                    analog_shim[12],
-                    analog_shim[10],
-                    analog_shim[8],
                     analog_shim[6],
                     analog_shim[4],
                     analog_shim[2],
                     analog_shim[0]
                 }),
         .buf_out({
-                    analog_shim[15],
-                    analog_shim[13],
-                    analog_shim[11],
-                    analog_shim[9],
                     analog_shim[7],
                     analog_shim[5],
                     analog_shim[3],
@@ -114,14 +106,6 @@ module chip_core #(
     (* keep *) analog_shim u_shim_analog5 ( .pad(analog[5]), .route(analog_shim[5]));
     (* keep *) analog_shim u_shim_analog6 ( .pad(analog[6]), .route(analog_shim[6]));
     (* keep *) analog_shim u_shim_analog7 ( .pad(analog[7]), .route(analog_shim[7]));
-    (* keep *) analog_shim u_shim_analog8 ( .pad(analog[8]), .route(analog_shim[8]));
-    (* keep *) analog_shim u_shim_analog9 ( .pad(analog[9]), .route(analog_shim[9]));
-    (* keep *) analog_shim u_shim_analog10 ( .pad(analog[10]), .route(analog_shim[10]));
-    (* keep *) analog_shim u_shim_analog11 ( .pad(analog[11]), .route(analog_shim[11]));
-    (* keep *) analog_shim u_shim_analog12 ( .pad(analog[12]), .route(analog_shim[12]));
-    (* keep *) analog_shim u_shim_analog13 ( .pad(analog[13]), .route(analog_shim[13]));
-    (* keep *) analog_shim u_shim_analog14 ( .pad(analog[14]), .route(analog_shim[14]));
-    (* keep *) analog_shim u_shim_analog15 ( .pad(analog[15]), .route(analog_shim[15]));
 
 
 endmodule

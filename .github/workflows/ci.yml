@@ -60,31 +60,55 @@ jobs:
       - name: Clone the PDK
         run: |
           nix develop --command make clone-pdk
-      - name: Make Openschnapp Hard-Macro
+      - name: Generate Openschnapp macro
         run: |
-          nix develop --command make openschnapp
+          nix develop --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" generate
+      - name: Export Openschnapp GDS and LEF
+        run: |
+          nix develop --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" gds
+      - name: Verify Openschnapp macro LVS
+        run: |
+          nix develop --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" lvs
+      - name: Run analog verification
+        id: analog_verification
+        run: |
+          status=0
+          nix develop --command make -k -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" verify VIEW=both || status=$?
+          pixel=openschnapp/technologies/gf180mcuD/nd2ps_15um/parax/ip_pixel_nd2ps.sim.spice
+          grep -inw siminj "$pixel" || echo "::warning::Could not confirm the siminj label in the extracted pixel netlist"
+          exit "$status"
+      - name: Upload analog scorecards
+        if: ${{ !cancelled() && (steps.analog_verification.outcome == 'success' || steps.analog_verification.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: openschnapp_analog_scorecards
+          path: |
+            openschnapp/technologies/**/sim/**/scorecard.md
+            openschnapp/technologies/**/sim/**/scorecard.yaml
+            openschnapp/technologies/**/sim/**/assets/**
+          include-hidden-files: true
+          if-no-files-found: warn
       - name: Run RTL simulation
-        if: success() || failure()
         run: |
           nix develop --command make sim
           # cocotb also returns 0 upon failure
           # check the simulation results
           ! grep failure cocotb/sim_build/results.xml
       - name: Implement the Chip
-        if: success() || failure()
+        id: implementation
         run: |
           nix develop --command make librelane-condensed
       - name: Create summary
-        if: success() || failure()
+        if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         run: |
           echo "# Manufacturability" >> $GITHUB_STEP_SUMMARY
           cat librelane/runs/*/*-misc-reportmanufacturability/manufacturability.rpt >> $GITHUB_STEP_SUMMARY
       - name: Print the hash
-        if: success() || failure()
+        if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         run: |
           shasum final/gds/*
       - name: Upload GDS
-        if: success() || failure()
+        if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
           name: openschnapp_gds
@@ -92,13 +116,13 @@ jobs:
           if-no-files-found: error
           overwrite: true
       - name: Upload image
-        if: success() || failure()
+        if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
           name: openschnapp_image
           path: final/render/*.png
       - name: Run GL simulation
-        if: success() || failure()
+        if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         run: |
           nix develop --command make sim-gl
           # cocotb also returns 0 upon failure

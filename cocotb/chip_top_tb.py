@@ -45,7 +45,7 @@ IN_FIRST_UNUSED = 5
 BIDIR_STROBE = 0
 
 # Array organisation (must match ip_pixel_array / cis_ctrl defaults)
-COLS_PER_CH = 32
+COLS_PER_CH = 64
 
 
 class Chip:

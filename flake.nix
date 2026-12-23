@@ -83,6 +83,8 @@
               ps: with ps; [
                 # For logo generation
                 pillow
+		# Analog verification
+		(ps.callPackage ./averif.nix { })
               ] ++ lib.optionals (ps ? cocotb) [
                 # Verification
                 # (cocotb is only supported on some platforms due to ghdl-bin:

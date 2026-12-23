@@ -55,6 +55,10 @@ VDD_NETS:
 GND_NETS:
 - VSS
 
+VSRC_LOC_FILES:
+  VDD: dir::vsrc/VDD.loc
+  VSS: dir::vsrc/VSS.loc
+
 # We need to add gf180mcu_fd_io__bi_24t
 # due to the unused Y output for output only pads
 IGNORE_DISCONNECTED_MODULES:
@@ -69,9 +73,7 @@ IGNORE_DISCONNECTED_MODULES:
 EXTRA_EXCLUDED_CELLS:
 - gf180mcu_as_sc_mcu7t3v3__dyn_dfxtp_2
 
-VSRC_LOC_FILES:
-  VDD: dir::vsrc/VDD.loc
-  VSS: dir::vsrc/VSS.loc
+STA_MACRO_PRIORITIZE_NL: false
 
 # Clock
 CLOCK_PORT: clk_PAD

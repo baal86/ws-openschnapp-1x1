@@ -69,6 +69,10 @@ IGNORE_DISCONNECTED_MODULES:
 EXTRA_EXCLUDED_CELLS:
 - gf180mcu_as_sc_mcu7t3v3__dyn_dfxtp_2
 
+VSRC_LOC_FILES:
+  VDD: dir::vsrc/VDD.loc
+  VSS: dir::vsrc/VSS.loc
+
 # Clock
 CLOCK_PORT: clk_PAD
 CLOCK_NET: clk_pad/Y

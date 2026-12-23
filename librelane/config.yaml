@@ -342,7 +342,7 @@ MACROS:
 
     instances:
       i_chip_core.u_pixel_array :
-        location: [450, 550]
+        location: [450, 700]
         orientation: N
 
   analog_shim:

@@ -39,15 +39,15 @@ make librelane-klayout
 
 ## Verification and Simulation
 
-For the verification of the chip we use [cocotb](https://www.cocotb.org/). Cocotb is a Python-based testbench environment. The simulator that is used by the project template is [Icarus Verilog](https://github.com/steveicarus/iverilog).
+Run the cocotb RTL suite from the development shell:
 
-The testbench is located in `cocotb/chip_top_tb.py`. To run the RTL simulation, run the following command:
-
-```
+```sh
 make sim
 ```
 
-For an optional full-chip RTL image scan, run `make sim-picture` in the development shell.
+This generates the pixel array from the pinned analog submodule, runs the
+seven digital tests in `cocotb/chip_top_tb.py` with Icarus, then runs the
+full-chip image scan in `cocotb/picture_tb.py` with Verilator.
 Verilator and cocotb write the input and both reconstructions to
 `cocotb/sim_build/picture/comparison.png`. The local 256×192 grayscale crop
 of [Chelsea](https://github.com/scikit-image/scikit-image/blob/v0.24.0/skimage/data/chelsea.png)
@@ -60,7 +60,7 @@ four clocks per dwell, it checks the strobe and averages 15 samples over
 8-bit input on both paths. Columns are in logical order, 64 per channel.
 
 The controller runs inside `chip_top`. A simulation-only copy of the default
-GF180 pad model omits weak pulls and treats always-enabled bidirectional
+GF180 pad model omits weak pulls and timing arcs and treats always-enabled bidirectional
 outputs as driven for Verilator. The analog shim cannot carry real voltages,
 so the test taps the RNM directly in pad order (even raw, odd buffered).
 This checks addressing and nominal model timing. It does not simulate analog

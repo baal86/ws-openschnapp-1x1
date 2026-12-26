@@ -62,16 +62,20 @@ async def picture(dut):
     signal = await capture(chip)
 
     # Invert the calibrated drop = a*q - b*q² on its low-charge branch.
-    path = HERE.parent / "openschnapp/technologies/gf180mcuD/nd2ps_15um/rnm.yaml"
-    fit = yaml.safe_load(path.read_text())["buffered"]["parameters"]
-    a, b = fit["drop_v_fc"], fit["curve_v_fc2"]
+    analog = HERE.parent / "openschnapp"
+    config = yaml.safe_load((analog / "build/config.resolved.yaml").read_text())
+    family = analog / "technologies" / config["technology"] / config["family"]
+    fit = yaml.safe_load((family / "rnm.yaml").read_text())
+    sf = fit["sf_out"]["parameters"]
+    a, b = sf["drop_v_per_fc"], sf["curvature_v_per_fc2"]
+    gain = fit["buf_out"]["parameters"]["differential_gain_v_per_v"]
     comparison = Image.new("L", (3 * chip.n_cols, chip.n_rows + 24), 255)
     for i, title in enumerate(("Chelsea / input", "Raw CDS", "Buffered CDS")):
         image = SCENE
         if i:
             gray = []
             for (r0, v0), (r1, v1) in zip(dark, signal):
-                drop = r0 - r1 if i == 1 else (v1 - v0) / fit["gain"]
+                drop = r0 - r1 if i == 1 else (v1 - v0) / gain
                 q = 2 * drop / (a + sqrt(a*a - 4*b*drop))
                 gray.append(round(q * 255 / 25))
             assert bytes(gray) == SCENE.tobytes(), title

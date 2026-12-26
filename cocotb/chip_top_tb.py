@@ -413,8 +413,14 @@ def chip_top_runner(picture=False):
         # Verilator lacks rnmos and delayed tri-state drivers. chip_core
         # ties bidir_oe high, so keep the driven path without weak pulls.
         pad_copy = proj_path / "sim_build/picture/pads.v"
-        with pad_copy.open("w") as output:
-            for line in io.read_text().splitlines(True):
+        with io.open() as source, pad_copy.open("w") as output:
+            for line in source:
+                # Verilator 5.054 warns on unsupported pad timing arcs.
+                if line.strip() == "specify":
+                    for arc in source:
+                        if arc.strip() == "endspecify":
+                            break
+                    continue
                 if line.lstrip().startswith("rnmos "):
                     continue
                 if line.lstrip().startswith("bufif1 "):

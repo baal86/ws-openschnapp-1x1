@@ -52,7 +52,7 @@ class Chip:
     """Pad-level driver/monitor. All inputs change and all outputs are sampled
     on the falling clock edge, so pad model delays never race the clock."""
 
-    def __init__(self, dut):
+    def __init__(self, dut, core=None):
         self.dut = dut
         self.n_inputs = len(dut.input_PAD)
         self.n_bidir = len(dut.bidir_PAD)
@@ -65,7 +65,7 @@ class Chip:
                 col_reset  = dut.tb_col_reset
             self.array = _GLArray
         else:
-            self.array = dut.i_chip_core.u_pixel_array
+            self.array = (dut.i_chip_core if core is None else core).u_pixel_array
         self.n_rows = len(self.array.row_select)
         self.n_cols = len(self.array.col_select)
         self.n_ch = self.n_cols // COLS_PER_CH
@@ -87,14 +87,14 @@ class Chip:
         for _ in range(n):
             await FallingEdge(self.dut.clk_PAD)
 
-    async def start_up(self):
+    async def start_up(self, period_ns=20):
         """Power, clock, and a reset through rst_n_PAD."""
         self.dut.input_PAD.value = 0
         self.dut.rst_n_PAD.value = 0
         if gl:
             self.dut.VDD.value = 1
             self.dut.VSS.value = 0
-        cocotb.start_soon(Clock(self.dut.clk_PAD, 20, "ns").start())
+        cocotb.start_soon(Clock(self.dut.clk_PAD, period_ns, "ns").start())
         await self.cycles(5)
         self.dut.rst_n_PAD.value = 1
         await self.cycles(8)  # reset synchronizer release (4 stages) + margin
@@ -373,7 +373,7 @@ async def test_unused_inputs_ignored(dut):
         prev = idx
 
 
-def chip_top_runner():
+def chip_top_runner(picture=False):
 
     proj_path = Path(__file__).resolve().parent
 
@@ -406,13 +406,31 @@ def chip_top_runner():
         sources.append(proj_path / "../src/cis_ctrl/cis_outbuf.sv")
         sources.append(proj_path / "../gf180mcu/gf180mcuD/libs.ref/gf180mcu_as_sc_mcu7t3v3/verilog/gf180mcu_as_sc_mcu7t3v3.v")
 
+    io = Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v"
+    if picture:
+        # Generated header already defines both. Verilator rejects redefinitions.
+        del defines[f"SLOT_{slot.upper()}"], defines[f"SRAM_{sram}"]
+        # Verilator lacks rnmos and delayed tri-state drivers. chip_core
+        # ties bidir_oe high, so keep the driven path without weak pulls.
+        pad_copy = proj_path / "sim_build/picture/pads.v"
+        with pad_copy.open("w") as output:
+            for line in io.read_text().splitlines(True):
+                if line.lstrip().startswith("rnmos "):
+                    continue
+                if line.lstrip().startswith("bufif1 "):
+                    line = "assign PAD = OE & A;\n"
+                output.write(line)
+        io = pad_copy
+        sources += [proj_path / "picture_array.sv",
+                    proj_path / "../openschnapp/build/rnm/ip_pixel_array.rnm.sv"]
+    else:
+        sources.append(proj_path / "../openschnapp/build/src/ip_pixel_array.v")
+
     sources += [
-        # Blackbox macros (needed for RTL and GL)
-        proj_path / "../openschnapp/build/src/ip_pixel_array.v",
         proj_path / "../routing/src/analog_shim.v",
 
         # IO pad models
-        Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v",
+        io,
 
         # Custom IP
         proj_path / "../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v",
@@ -430,27 +448,30 @@ def chip_top_runner():
         # build_args = ["-Winfloop", "-pfileline=1"]
         pass
 
-    if sim == "verilator":
+    if picture:
+        build_args = ["--timing", "-Wno-PINMISSING", "-Wno-TIMESCALEMOD"]
+    elif sim == "verilator":
         build_args = ["--timing", "--trace", "--trace-fst", "--trace-structs"]
 
     runner = get_runner(sim)
     runner.build(
         sources=sources,
-        hdl_toplevel=hdl_toplevel,
+        hdl_toplevel="picture_top" if picture else hdl_toplevel,
         defines=defines,
+        build_dir="sim_build/picture" if picture else "sim_build",
         always=True,
         includes=includes,
         build_args=build_args,
-        waves=True,
+        waves=not picture,
     )
 
     plusargs = []
 
     results = runner.test(
-        hdl_toplevel=hdl_toplevel,
-        test_module="chip_top_tb",
+        hdl_toplevel="picture_top" if picture else hdl_toplevel,
+        test_module="picture_tb" if picture else "chip_top_tb",
         plusargs=plusargs,
-        waves=True,
+        waves=not picture,
     )
 
     # cocotb itself exits 0 even if tests fail

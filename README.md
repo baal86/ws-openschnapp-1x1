@@ -47,6 +47,25 @@ The testbench is located in `cocotb/chip_top_tb.py`. To run the RTL simulation, 
 make sim
 ```
 
+For an optional full-chip RTL image scan, run `make sim-picture` in the development shell.
+Verilator and cocotb write the input and both reconstructions to
+`cocotb/sim_build/picture/comparison.png`. The local 256×192 grayscale crop
+of [Chelsea](https://github.com/scikit-image/scikit-image/blob/v0.24.0/skimage/data/chelsea.png)
+is by Stefan van der Walt ([CC0](https://github.com/scikit-image/scikit-image/blob/v0.24.0/skimage/data/_fetchers.py)).
+
+After global pixel reset, the test reads a dark frame, deposits 0–25 fC per pixel
+proportional to gray level, then reads again without resetting. At 400 kHz and
+four clocks per dwell, it checks the strobe and averages 15 samples over
+7.5–8.25 µs. Digital CDS and the inverse fitted transfer should recover every
+8-bit input on both paths. Columns are in logical order, 64 per channel.
+
+The controller runs inside `chip_top`. A simulation-only copy of the default
+GF180 pad model omits weak pulls and treats always-enabled bidirectional
+outputs as driven for Verilator. The analog shim cannot carry real voltages,
+so the test taps the RNM directly in pad order (even raw, odd buffered).
+This checks addressing and nominal model timing. It does not simulate analog
+routing, continuous exposure, photon conversion, noise or an ADC.
+
 The standalone `cis_ctrl` testbench can be run with:
 
 ```

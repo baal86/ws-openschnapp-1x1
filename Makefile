@@ -121,6 +121,11 @@ sim: clone-pdk defines ## Run RTL simulation with cocotb
 	cd cocotb; PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} python3 chip_top_tb.py
 .PHONY: sim
 
+sim-picture: clone-pdk defines ## Capture a grayscale scene through the RTL and pixel RNM
+	$(MAKE) -C openschnapp CONFIG="$(CURDIR)/librelane/config_openschnapp.yaml" generate
+	cd cocotb && PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} SIM=verilator GL= python3 picture_tb.py
+.PHONY: sim-picture
+
 sim-gl: clone-pdk defines ## Run gate-level simulation with cocotb (after copy-final)
 	cd cocotb; python add_probes.py ../final/pnl/chip_top.pnl.v build_gl_probed.pnl.v
 	cd cocotb; GL=1 PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} python3 chip_top_tb.py

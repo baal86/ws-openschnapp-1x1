@@ -55,6 +55,10 @@
                 name = "PDK_ROOT";
                 eval = ''"$(git rev-parse --show-toplevel)/gf180mcu"'';
               }
+              {
+                name = "CXX";
+                value = "${pkgs.stdenv.cc}/bin/c++";
+              }
             ];
 
             extra-packages = with pkgs; [
@@ -66,6 +70,7 @@
               pandoc
 
               # Simulation
+              stdenv.cc
               iverilog
               verilator
 

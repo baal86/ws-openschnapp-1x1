@@ -117,10 +117,12 @@ librelane-padring: clone-pdk defines ## Only create the padring
 	python3 scripts/padring.py ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS}
 .PHONY: librelane-padring
 
+# Verilator sets CXX and LINK in its own makefile. Override both for cocotb's nested make.
 sim: clone-pdk defines ## Run RTL tests and the full-frame RNM capture
 	$(MAKE) -C openschnapp CONFIG="$(CURDIR)/librelane/config_openschnapp.yaml" generate
 	cd cocotb && export PDK_ROOT="${PDK_ROOT}" PDK="${PDK}" SLOT="${SLOT}" PAD="${PAD}" SCL="${SCL}" SRAM="${SRAM}" && \
-		python3 chip_top_tb.py && SIM=verilator GL= python3 picture_tb.py
+		python3 chip_top_tb.py && \
+		SIM=verilator GL= MAKEFLAGS="$$MAKEFLAGS CXX=$(CXX) LINK=$(CXX)" python3 picture_tb.py
 .PHONY: sim
 
 sim-gl: clone-pdk defines ## Run gate-level simulation with cocotb (after copy-final)

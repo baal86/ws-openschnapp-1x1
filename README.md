@@ -69,7 +69,7 @@ make -C openschnapp lvs
 make -C openschnapp verify VIEW=both
 ```
 
-The macro views land in `openschnapp/build/`. The `gds` target exports both GDS and LEF. The verification deck runs schematic and parasitic-extracted simulations. Use `make -C openschnapp verify-view VIEW=both` to open the saved scorecards. See the [analog documentation](https://github.com/baal86/ws-openschnapp-analog/blob/74c26c69d036c002d9fb8b159ae95ad8621e7ebd/README.md) for individual DUTs and model assumptions.
+The macro views land in `openschnapp/build/`. The `gds` target exports both GDS and LEF. The verification deck runs schematic and parasitic-extracted simulations.
 
 ### Build the chip
 

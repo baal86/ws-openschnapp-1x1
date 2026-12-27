@@ -1,181 +1,99 @@
-# gf180mcu Project Template
+# OpenSchnapp
 
-Project template for wafer.space MPW runs using the gf180mcu PDK.
+OpenSchnapp is an open CMOS image sensor design for the **wafer.space 1×1 slot** on GlobalFoundries GF180MCU D. It scans **49,152 pixels** through four parallel readout channels. Each channel exposes both a raw source-follower voltage and a buffered voltage. A board-level ADC samples the analog outputs using the chip’s digital strobe.
 
-## Dependencies
+This repository integrates the readout controller, pixel macro and pad ring and builds the complete chip with LibreLane. The dimensions and timing below describe the design. Optical response and silicon performance require measurement.
 
-Too manage all dependencies, the project template includes a Nix shell with all the required tools.
-Install Nix and LibreLane by following the Nix-based installation instructions: https://librelane.readthedocs.io/en/latest/installation/nix_installation/index.html
-To activate the shell, simply run `nix-shell` in the root directory of this repository. The subsequent steps assume that you are in the Nix shell of the project template.
+## How a frame is read
 
-## Prerequisites
+The [array configuration](librelane/config_openschnapp.yaml) selects the `generic-column` topology and `nd2ps_15um` pixel family. The array has 192 rows and 256 columns on a 15 µm pitch. Its logical coordinates are independent of the macro’s 90° layout rotation.
 
-The project template uses the open-pdks gf180mcuD variant of the PDK.
-To clone the latest compatible PDK version via [Ciel](https://github.com/fossi-foundation/ciel), run `make clone-pdk`.
+The [controller](src/cis_ctrl/cis_ctrl.sv) divides the columns into four groups of 64. For each local column index `c` from 0 to 63, it selects one column per group, leaves every row off for one dwell, then scans rows 0 through 191. For example, the first active dwell reads row 0 of columns 0, 64, 128 and 192 simultaneously.
 
-## Implement the Design
+| Channel | Logical column | Raw `sf_out` | Buffered `buf_out` |
+| --- | --- | --- | --- |
+| 0 | `c` | `analog_PAD[0]` | `analog_PAD[1]` |
+| 1 | `64 + c` | `analog_PAD[2]` | `analog_PAD[3]` |
+| 2 | `128 + c` | `analog_PAD[4]` | `analog_PAD[5]` |
+| 3 | `192 + c` | `analog_PAD[6]` | `analog_PAD[7]` |
 
-With the Nix shell enabled, run the implementation:
+### Board interface
 
-```
-make librelane
-```
+The [chip core](src/chip_core.sv) connects the controller and macro to the [top-level pads](src/chip_top.sv).
 
-You can find all output artifacts in the `librelane/runs/<timestamp>/` directory.
+| Pad | Function |
+| --- | --- |
+| `clk_PAD` | Readout clock |
+| `rst_n_PAD` | Active-low controller reset |
+| `input_PAD[0]` | Active-high global pixel reset, independent of controller reset |
+| `input_PAD[2]` | Rising edge requests a frame while idle |
+| `input_PAD[4:3]` | Dwell selection. Codes 0, 1, 2 and 3 select 1, 4, 16 and 64 clock cycles respectively |
+| `bidir_PAD[0]` | Sample strobe, high in the last clock cycle of each active row dwell |
 
-## View the Design
+Keep the dwell selection stable for several clocks before frame start. With **one clock per dwell**, the strobe stays high across consecutive rows. Sample on each valid clock cycle in this mode. Counting rising edges alone would miss rows.
 
-After completion, you can view the design using the OpenROAD GUI:
+A frame takes `64 × (1 + 192) = 12,352` dwell periods, including 64 padding periods. At the [configured 1 MHz clock](librelane/config.yaml) and four clocks per dwell, the scan lasts 49.408 ms, excluding trigger synchronization and time between frames. This calculation describes [sequencer timing](src/cis_ctrl/sequencer.sv) only. Allow for analog settling and ADC acquisition time when choosing a clock and dwell.
 
-```
-make librelane-openroad
-```
+## Getting started
 
-Or using KLayout:
-
-```
-make librelane-klayout
-```
-
-## Verification and Simulation
-
-Run the cocotb RTL suite from the development shell:
+Install [Nix](https://nixos.org/download/) with flakes enabled. Run the following from a new checkout. The [development shell](flake.nix) supplies the toolchain and sets `PDK_ROOT`. Ciel installs the PDK revision pinned in the [Makefile](Makefile).
 
 ```sh
+git clone --recurse-submodules https://github.com/baal86/ws-openschnapp-1x1.git
+cd ws-openschnapp-1x1
+nix develop
+make clone-pdk
+```
+
+For an existing checkout, run `git submodule update --init --recursive` after changing revisions. Keep the analog submodule at the commit recorded by this repository.
+
+### Check the digital control path
+
+```sh
+make lint-cis-ctrl
+make sim-cis-ctrl
 make sim
 ```
 
-This generates the pixel array from the pinned analog submodule, runs the
-seven digital tests in `cocotb/chip_top_tb.py` with Icarus, then runs the
-full-chip image scan in `cocotb/picture_tb.py` with Verilator.
-Verilator and cocotb write the input and both reconstructions to
-`cocotb/sim_build/picture/comparison.png`. The local 256×192 grayscale crop
-of [Chelsea](https://github.com/scikit-image/scikit-image/blob/v0.24.0/skimage/data/chelsea.png)
-is by Stefan van der Walt ([CC0](https://github.com/scikit-image/scikit-image/blob/v0.24.0/skimage/data/_fetchers.py)).
+The [controller tests](cocotb/cis_ctrl_tb.py) exercise the sequencer in isolation. The [chip-level cocotb tests](cocotb/chip_top_tb.py) drive the pads and check reset, scan order, dwell and strobe behavior. `make sim` generates the macro views and uses a black box for the pixel array. Use analog verification to examine pixel voltages.
 
-After global pixel reset, the test reads a dark frame, deposits 0–25 fC per pixel
-proportional to gray level, then reads again without resetting. At 400 kHz and
-four clocks per dwell, it checks the strobe and averages 15 samples over
-7.5–8.25 µs. Digital CDS and the inverse fitted transfer should recover every
-8-bit input on both paths. Columns are in logical order, 64 per channel.
+### Generate and verify the analog macro
 
-The controller runs inside `chip_top`. A simulation-only copy of the default
-GF180 pad model omits weak pulls and timing arcs and treats always-enabled bidirectional
-outputs as driven for Verilator. The analog shim cannot carry real voltages,
-so the test taps the RNM directly in pad order (even raw, odd buffered).
-This checks addressing and nominal model timing. It does not simulate analog
-routing, continuous exposure, photon conversion, noise or an ADC.
+The [analog submodule](https://github.com/baal86/ws-openschnapp-analog) owns the pixel cells, schematics, layouts, generator and Averif benches. This repository supplies the array configuration. From the chip repository root, use an absolute path because Make changes directories.
 
-The standalone `cis_ctrl` testbench can be run with:
-
-```
-make sim-cis-ctrl
+```sh
+export CONFIG="$PWD/librelane/config_openschnapp.yaml"
+make -C openschnapp generate
+make -C openschnapp gds
+make -C openschnapp lvs
+make -C openschnapp verify VIEW=both
 ```
 
-It builds and tests the DUT once per parameter set: `small` (6x12 array, fast full scans at every dwell setting) and `full` (the real 192x256 array). See `CONFIGS` in `cocotb/cis_ctrl_tb.py`. Run a single set with `CIS_CFG=small make sim-cis-ctrl`. Waveforms are written to `cocotb/sim_build/cis_ctrl_<cfg>/cis_ctrl.fst`.
+The macro views land in `openschnapp/build/`. The `gds` target exports both GDS and LEF. The verification deck runs schematic and parasitic-extracted simulations. Use `make -C openschnapp verify-view VIEW=both` to open the saved scorecards. See the [analog documentation](https://github.com/baal86/ws-openschnapp-analog/blob/74c26c69d036c002d9fb8b159ae95ad8621e7ebd/README.md) for individual DUTs and model assumptions.
 
-To run the GL (gate-level) simulation, run the following command:
+### Build the chip
 
-```
+Once the macro views exist, run the same implementation and gate-level simulation targets as CI.
+
+```sh
+make librelane-condensed
 make sim-gl
 ```
 
-> [!NOTE]
-> You need to have the latest implementation of your design in the `final/` folder. After a run has completed without errors, the final views will be copied to `final/`.
+LibreLane uses the [slot definition](librelane/slots/slot_1x1.yaml), [chip configuration](librelane/config.yaml) and [timing constraints](librelane/chip_top.sdc). Inspect the latest run with `make librelane-klayout` or `make librelane-openroad`. Run directories are under `librelane/runs/` and exported views are under `final/`.
 
-In both cases, a waveform file will be generated under `cocotb/sim_build/chip_top.fst`.
-You can view it using a waveform viewer, for example, [GTKWave](https://gtkwave.github.io/gtkwave/).
+## Continuous integration
 
-```
-make sim-view
-```
+[CI](.github/workflows/ci.yml) runs on pull requests and manual dispatch. It verifies the macro, runs RTL simulation, implements the chip and runs gate-level simulation. The [wafer.space precheck](.github/workflows/precheck.yml) follows a successful chip job.
 
-You can now update the testbench according to your design.
+Download available artifacts from the [workflow runs](https://github.com/baal86/ws-openschnapp-1x1/actions/workflows/ci.yml).
 
-## Implementing Your Own Design
+| Artifact | Contents |
+| --- | --- |
+| `openschnapp_analog_scorecards` | Averif scorecards and plots, including available results after a verification failure |
+| `openschnapp_gds` | Chip layout from `final/gds/` |
+| `openschnapp_image` | Layout renders from `final/render/` |
 
-The source files for this template can be found in the `src/` directory. `chip_top.sv` defines the top-level ports and instantiates `chip_core`, the chip ID (QR code), the marker, and the wafer.space logo. To comply with the default bonding setup, do not change the number of pads in order to keep the original bondpad positions. To ensure compatibility with the default breakout PCB, do not change any of the power or ground pads. However, you can change the type of the signal pads, e.g. to bidirectional, input-only, or analog pads. The template provides the `NUM_INPUT_PADS`, `NUM_BIDIR_PADS`, and `NUM_ANALOG_PADS` parameters for this purpose.
+## License and credits
 
-The actual pad positions are defined in the LibreLane configuration file under `librelane/slots/<slot>.yaml`. The variables `PAD_SOUTH`/`PAD_EAST`/`PAD_NORTH`/`PAD_WEST` determine the respective pad placement. The LibreLane configuration also allows you to customize the flow (enable or disable steps), specify the source files, set various variables for the steps, and instantiate macros. For more information about the configuration, please refer to the LibreLane documentation: https://librelane.readthedocs.io/en/latest/
-
-To implement your own design, simply edit `chip_core.sv`. The `chip_core` module receives the clock and reset, as well as the signals from the pads defined in `chip_top`. As an example, a 42-bit wide counter is implemented.
-
-> [!NOTE]
-> For more comprehensive SystemVerilog support, enable the `USE_SLANG` variable in the LibreLane configuration.
-
-## Choosing a Different Slot Size
-
-The template supports the following slot sizes: `1x1`, `0p5x1`, `1x0p5`, `0p5x0p5`.
-By default, the design is implemented using the `1x1` slot definition.
-
-To select a different slot size, simply set the `SLOT` environment variable.
-This can be done when invoking a make target:
-
-```
-SLOT=0p5x0p5 make librelane
-```
-
-Alternatively, you can export the slot size:
-
-```
-export SLOT=0p5x0p5
-```
-
-You can change the slot that is selected by default in the Makefile by editing the value of `DEFAULT_SLOT`.
-
-## Selecting Different IP Libraries
-
-The project template has support for selecting libraries with the `SCL`, `PAD`, and `SRAM` environment variables. For possible values, see the sections below.
-
-For example, to build the 0p5x0p5 chip with 3v3 libraries:
-
-```
-SLOT=0p5x0p5 SCL=gf180mcu_as_sc_mcu7t3v3 PAD=gf180mcu_ocd_io SRAM=gf180mcu_ocd_ip_sram make librelane
-```
-
-The default values can be changed in the Makefile.
-
-> [!NOTE]
-> Not all of the community-created IPs have been tested yet, so support for them is experimental!
-> wafer.space is not responsible for any IP that you use on your chip.
-
-### SCL - Standard Cell Libraries
-
-| IP                       | Provider  | Voltage    | Status           | Notes                    |
-|--------------------------|-----------|------------|------------------|--------------------------|
-| gf180mcu_fd_sc_mcu7t5v0  | foundry   | 5V or 3.3V | silicon-verified | slow option, dense layout |
-| gf180mcu_fd_sc_mcu9t5v0  | foundry   | 5V or 3.3V | silicon-verified | faster than 7t variant, uses more area |
-| gf180mcu_as_sc_mcu7t3v3  | community | 3.3V       | simulation-only  | fastest available option |
-| gf180mcu_ocd_sc_rt12t3v3 | community | 3.3V       | simulation-only  | radiation-tolerant       |
-
-### PAD - I/O Pad Libraries
-
-| IP                       | Provider  | Voltage    | Status           | Notes                    |
-|--------------------------|-----------|------------|------------------|--------------------------|
-| gf180mcu_fd_io           | foundry   | 5V or 3.3V | silicon-verified | connects IO and core power domains together |
-| gf180mcu_ocd_io          | community | 5V or 3.3V | silicon-verified | keeps IO and core power domains separate, e.g. IO at 5V and core at 3.3V (DVDD >= VDD) |
-
-### SRAM - SRAM Libraries
-
-| IP                       | Provider  | Voltage    | Status           | Notes                    |
-|--------------------------|-----------|------------|------------------|--------------------------|
-| gf180mcu_fd_ip_sram      | foundry   | 5V or 3.3V | silicon-verified | 128, 256 and 512 bytes   |
-| gf180mcu_ocd_ip_sram     | community | 3.3V       | partially silicon-verified | smaller area, 64, 128, 256, 512 and 1024 bytes |
-
-## Building a Standalone Padring for Analog Design
-
-To build just the padring without any standard cell rows, digital routing or filler cells, run the following command:
-
-```
-make librelane-padring
-```
-
-It is also possible to build the padring for other slot sizes:
-
-```
-SLOT=0p5x0p5 make librelane-padring
-```
-
-## Precheck
-
-To check whether your design is suitable for manufacturing, run the [gf180mcu-precheck](https://github.com/wafer-space/gf180mcu-precheck) with your layout.
+OpenSchnapp builds on the wafer.space GF180MCU project template. See [AUTHORS.md](AUTHORS.md) for attribution and [LICENSE](LICENSE) for the Solderpad Hardware License v2.1. Individual files carry their own SPDX notices. The [analog submodule license](https://github.com/baal86/ws-openschnapp-analog/blob/74c26c69d036c002d9fb8b159ae95ad8621e7ebd/LICENSE) also uses Solderpad v2.1.

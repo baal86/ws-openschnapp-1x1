@@ -1,4 +1,4 @@
-# OpenSchnapp
+# OpenSchnapp wafer.space 1x1
 
 OpenSchnapp is an open CMOS image sensor design for the **wafer.space 1×1 slot** on GlobalFoundries GF180MCU D. It scans **49,152 pixels** through four parallel readout channels. Each channel exposes both a raw source-follower voltage and a buffered voltage. A board-level ADC samples the analog outputs using the chip’s digital strobe.
 

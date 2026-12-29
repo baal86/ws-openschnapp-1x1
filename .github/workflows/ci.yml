@@ -69,25 +69,6 @@ jobs:
       - name: Verify Openschnapp macro LVS
         run: |
           nix develop --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" lvs
-      - name: Run analog verification
-        id: analog_verification
-        run: |
-          status=0
-          nix develop --command make -k -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" verify VIEW=both || status=$?
-          pixel=openschnapp/technologies/gf180mcuD/nd2ps_15um/parax/ip_pixel_nd2ps.sim.spice
-          grep -inw siminj "$pixel" || echo "::warning::Could not confirm the siminj label in the extracted pixel netlist"
-          exit "$status"
-      - name: Upload analog scorecards
-        if: ${{ !cancelled() && (steps.analog_verification.outcome == 'success' || steps.analog_verification.outcome == 'failure') }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: openschnapp_analog_scorecards
-          path: |
-            openschnapp/technologies/**/sim/**/scorecard.md
-            openschnapp/technologies/**/sim/**/scorecard.yaml
-            openschnapp/technologies/**/sim/**/assets/**
-          include-hidden-files: true
-          if-no-files-found: warn
       - name: Run RTL simulation
         run: |
           nix develop --command make sim

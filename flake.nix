@@ -66,8 +66,9 @@
               gnumake
               gnugrep
               gawk
-              glow
               pandoc
+              gnumake
+              yq-go
 
               # Simulation
               stdenv.cc

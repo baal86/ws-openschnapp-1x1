@@ -94,6 +94,3 @@ Download available artifacts from the [workflow runs](https://github.com/baal86/
 | `openschnapp_gds` | Chip layout from `final/gds/` |
 | `openschnapp_image` | Layout renders from `final/render/` |
 
-## License and credits
-
-OpenSchnapp builds on the wafer.space GF180MCU project template. See [AUTHORS.md](AUTHORS.md) for attribution and [LICENSE](LICENSE) for the Solderpad Hardware License v2.1. Individual files carry their own SPDX notices. The [analog submodule license](https://github.com/baal86/ws-openschnapp-analog/blob/74c26c69d036c002d9fb8b159ae95ad8621e7ebd/LICENSE) also uses Solderpad v2.1.

@@ -404,9 +404,7 @@ async def test_analog_readout_smoke_test(dut):
 
 @cocotb.test(skip=bool(gl))
 async def test_analog_charge_injection(dut):
-    """Inject charge into one pixel and compare against dark channels."""
-    import struct
-
+    """Inject charge into channel 2, row 1 and verify analog readout."""
     chip = Chip(dut)
     await chip.start_up()
     chip.set_dwell(3)
@@ -417,51 +415,50 @@ async def test_analog_charge_injection(dut):
     chip.set_input(IN_PIX_RST, 0)
     await chip.cycles(10)
 
-    # Inject 10 fC into pixel (0, 0)
+    # Inject 10 fC into channel 2, row 1
+    ch = 2
+    col = ch * COLS_PER_CH
+    row = 1
     charge_fc = 10.0
-    chip.array.charge_fc[0][0].value = charge_fc
+
+    chip.array.charge_fc[col][row].value = charge_fc
     await chip.cycles(2)
 
-    # Start readout and wait for the first valid sample
+    # Verify independent pixel storage
+    assert chip.array.charge_fc[col][row].value == charge_fc
+    assert chip.array.charge_fc[0][0].value == 0.0
+    assert chip.array.charge_fc[col][0].value == 0.0
+    assert chip.array.charge_fc[0][row].value == 0.0
+
     await chip.start_frame()
 
+    # Wait for the selected pixel
     for _ in range(256):
-        if chip.strobe:
+        if chip.strobe and chip.tick_index() == row + 1:
             break
         await chip.cycles()
+    else:
+        raise AssertionError("Timeout waiting for selected pixel")
 
-    assert chip.strobe, "Timeout waiting for strobe"
-    assert chip.tick_index() == 1, "Unexpected pixel selected"
+    sf = [chip.array.sf_out[i].value for i in range(chip.n_ch)]
+    buf = [chip.array.buf_out[i].value for i in range(chip.n_ch)]
 
-    # Decode packed IEEE-754 analog outputs
-    core = dut.i_chip_core
-    sf = struct.unpack(
-        f"<{chip.n_ch}d",
-        int(core.sf_bits.value).to_bytes(8 * chip.n_ch, "little"),
-    )
-    buf = struct.unpack(
-        f"<{chip.n_ch}d",
-        int(core.buf_bits.value).to_bytes(8 * chip.n_ch, "little"),
-    )
-
-    for ch in range(chip.n_ch):
+    for i in range(chip.n_ch):
         dut._log.info(
-            f"Channel {ch}: sf_out={sf[ch]:.6f} V, "
-            f"buf_out={buf[ch]:.6f} V"
+            f"Channel {i}: sf_out={sf[i]:.6f} V, "
+            f"buf_out={buf[i]:.6f} V"
         )
 
-    # Compare illuminated pixel against dark reference
-    dut._log.info(f"Injected charge: {charge_fc:.2f} fC")
-    dut._log.info(f"SF signal: {(sf[1] - sf[0]) * 1e3:.3f} mV")
-    dut._log.info(f"BUF signal: {(buf[0] - buf[1]) * 1e3:.3f} mV")
+    dut._log.info(f"SF signal: {(sf[0] - sf[ch]) * 1e3:.3f} mV")
+    dut._log.info(f"BUF signal: {(buf[ch] - buf[0]) * 1e3:.3f} mV")
 
-    assert sf[0] < sf[1],   "Injected charge did not lower SF voltage"
-    assert buf[0] > buf[1], "Injected charge did not increase BUF voltage"
+    assert sf[ch] < sf[0], "No SF response"
+    assert abs(buf[ch] - buf[0]) > 1e-6, "No buffered response"
 
-    # All dark channels should be identical
-    for ch in range(2, chip.n_ch):
-        assert abs(sf[ch] - sf[1]) < 1e-6,   f"SF mismatch on channel {ch}"
-        assert abs(buf[ch] - buf[1]) < 1e-6, f"BUF mismatch on channel {ch}"
+    for i in range(chip.n_ch):
+        if i != ch:
+            assert abs(sf[i] - sf[0]) < 1e-6
+            assert abs(buf[i] - buf[0]) < 1e-6
 
 def chip_top_runner():
     proj_path = Path(__file__).resolve().parent

@@ -62,14 +62,6 @@ module chip_core #(
     `ifdef RNM
         real sf_out [4];
         real buf_out [4];
-
-        wire [255:0] sf_bits;
-        wire [255:0] buf_bits;
-
-        for (genvar ch = 0; ch < 4; ch++) begin
-            assign sf_bits[ch*64 +: 64] = $realtobits(sf_out[ch]);
-            assign buf_bits[ch*64 +: 64] = $realtobits(buf_out[ch]);
-        end
     `endif
 
     ip_pixel_array u_pixel_array (

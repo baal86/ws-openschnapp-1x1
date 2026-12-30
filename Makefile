@@ -169,3 +169,5 @@ sim-view: ## View simulation waveforms in GTKWave
 clean:
 	rm -rf librelane/runs
 	rm -rf final
+	rm -rf cocotb/sim_build
+	rm -f  cocotb/build_gl_probed.pnl.v

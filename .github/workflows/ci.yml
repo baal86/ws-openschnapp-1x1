@@ -1,4 +1,4 @@
-name: CI
+name: Build
 
 # Events that trigger the workflow
 on:
@@ -47,10 +47,8 @@ jobs:
           restore-prefixes-first-match: |
             nix-cachix-${{ runner.os }}-
 
-      - name: Build with Nix
-        uses: ./.github/actions/build_nix
-        with:
-          nix_system: x86_64-linux
+      - name: Build Nix environment
+        run: nix develop --accept-flake-config --command true
 
       - name: Save Nix store
         if: steps.nix-cache.outputs.hit-primary-key != 'true'

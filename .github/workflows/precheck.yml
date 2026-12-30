@@ -1,4 +1,4 @@
-name: Wafer Space precheck
+name: Precheck
 
 on:
   workflow_call:

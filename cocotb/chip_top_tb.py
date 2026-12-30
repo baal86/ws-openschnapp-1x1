@@ -476,7 +476,7 @@ async def test_analog_crocodile(dut):
         pixels = image.tobytes()
 
     await chip.start_up()
-    chip.set_dwell(3)
+    chip.set_dwell(2)
     chip.set_input(IN_PIX_RST, 1)
     await chip.cycles(10)
     chip.set_input(IN_PIX_RST, 0)
@@ -645,7 +645,7 @@ def chip_top_runner():
         always=True,
         includes=includes,
         build_args=build_args,
-        waves=True,
+        waves=False,
     )
 
     plusargs = []
@@ -654,7 +654,7 @@ def chip_top_runner():
         hdl_toplevel=hdl_toplevel,
         test_module="chip_top_tb",
         plusargs=plusargs,
-        waves=True,
+        waves=False,
     )
 
     # cocotb itself exits 0 even if tests fail

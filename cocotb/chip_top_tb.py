@@ -22,7 +22,7 @@ from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import FallingEdge, Timer
+from cocotb.triggers import FallingEdge, Timer, ValueChange, with_timeout
 from cocotb_tools.runner import get_results, get_runner
 
 sim = os.getenv("SIM", "verilator")
@@ -459,6 +459,113 @@ async def test_analog_charge_injection(dut):
         if i != ch:
             assert abs(sf[i] - sf[0]) < 1e-6
             assert abs(buf[i] - buf[0]) < 1e-6
+
+@cocotb.test(skip=bool(gl))
+async def test_analog_crocodile(dut):
+    """Inject a 256 x 192 frame and reconstruct both analog outputs at each strobe."""
+    import csv
+    from math import isfinite, sqrt
+    from pathlib import Path
+    from PIL import Image
+
+    chip = Chip(dut)
+    width, height = 256, 192
+    assert (chip.n_cols, chip.n_rows, chip.n_ch, COLS_PER_CH) == (width, height, 4, 64)
+    with Image.open(Path(__file__).with_name("crocodile.png")) as image:
+        assert image.mode == "L" and image.size == (width, height)
+        pixels = image.tobytes()
+
+    await chip.start_up()
+    chip.set_dwell(3)
+    chip.set_input(IN_PIX_RST, 1)
+    await chip.cycles(10)
+    chip.set_input(IN_PIX_RST, 0)
+    await chip.cycles(10)
+    assert chip.col_reset() == 0
+
+    # Pixel storage is [column][row]. Image bytes are row-major.
+    dut._log.info("Injecting crocodile image into pixel array")
+    full_scale_fc = 10.0
+    for x in range(width):
+        column = chip.array.charge_fc[x]
+        for y in range(height):
+            column[y].value = pixels[y * width + x] * full_scale_fc / 255
+    await chip.cycles(2)
+
+    sf = [0.0] * len(pixels)
+    buf = [0.0] * len(pixels)
+    sf_ports = [chip.array.sf_out[ch] for ch in range(chip.n_ch)]
+    buf_ports = [chip.array.buf_out[ch] for ch in range(chip.n_ch)]
+    samples = 0
+    dut._log.info("Starting frame readout at 100 kpix/s/channel")
+    await chip.start_frame()
+
+    for local_col in range(COLS_PER_CH):
+        for y in range(height):
+
+            # Wait for the next rising strobe
+            while True:
+                await with_timeout(ValueChange(dut.bidir_PAD), 30, "us")
+                if chip.strobe:
+                    break
+
+            # Sample at the falling clock edge, as before
+            await FallingEdge(dut.clk_PAD)
+
+            expected = local_col * (height + 1) + y + 1
+            tick = chip.tick_index()
+            assert tick == expected, f"Tick {tick}, expected {expected}"
+
+            for ch in range(chip.n_ch):
+                x = ch * COLS_PER_CH + local_col
+                i = y * width + x
+
+                sf[i] = float(sf_ports[ch].value)
+                buf[i] = float(buf_ports[ch].value)
+
+                assert isfinite(sf[i]) and isfinite(buf[i]), (
+                    f"Invalid voltage at ({x}, {y})"
+                )
+
+            samples += 1
+
+        progress = 100 * (local_col + 1) / COLS_PER_CH
+        dut._log.info(
+            f"Readout: {progress:5.1f}% | "
+            f"{samples * chip.n_ch:5d}/{width * height} pixels"
+        )
+
+    await chip.cycles(1)
+
+    assert samples == height * COLS_PER_CH
+    assert not chip.scanning, "Frame did not end"
+
+    out = Path(__file__).resolve().parent / "sim_build"
+    out.mkdir(exist_ok=True)
+    with (out / "crocodile.csv").open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["x", "y", "charge_fC", "sf_V", "buf_V"])
+        for i, level in enumerate(pixels):
+            writer.writerow([i % width, i // width, level * full_scale_fc / 255, sf[i], buf[i]])
+
+    # Global contrast scaling preserves channel differences. Both images use
+    # measured voltages only. SF falls with charge, the inverting buffer rises.
+    mean = sum(pixels) / len(pixels)
+    variance = sum((p - mean) ** 2 for p in pixels)
+    assert variance > 0
+    scores = {}
+    for name, volts, polarity in (("sf", sf, -1), ("buf", buf, 1)):
+        lo, hi = min(volts), max(volts)
+        assert hi > lo, f"{name} output is constant at {lo} V"
+        gray = bytes(round(255 * ((v - lo) if polarity > 0 else (hi - v)) / (hi - lo))
+                     for v in volts)
+        Image.frombytes("L", (width, height), gray).save(out / f"crocodile_{name}.png")
+        avg = sum(volts) / len(volts)
+        cov = sum((p - mean) * (v - avg) for p, v in zip(pixels, volts))
+        scores[name] = polarity * cov / sqrt(variance * sum((v - avg)**2 for v in volts))
+        dut._log.info(f"{name}: {lo:.6f} to {hi:.6f} V, correlation {scores[name]:.5f}")
+    # Image integrity smoke test, not a calibrated analog specification.
+    assert min(scores.values()) > 0.95, f"Poor image correlation: {scores}"
 
 def chip_top_runner():
     proj_path = Path(__file__).resolve().parent

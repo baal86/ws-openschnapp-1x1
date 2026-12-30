@@ -49,8 +49,12 @@ help: ## Show this help message
 .PHONY: help
 
 # PDK import
-clone-pdk: $(PDK_ROOT)/ciel/gf180mcu/versions/$(PDK_COMMIT)/$(PDK) ## Clone the gf180mcu PDK
 .PHONY: clone-pdk
+clone-pdk: $(PDK_ROOT)/ciel/gf180mcu/versions/$(PDK_COMMIT)/$(PDK) ## Clone the gf180mcu PDK
+
+.PHONY: pdk-cache-key
+pdk-cache-key:
+	@echo "$(PDK)-$(PDK_COMMIT)-all"
 
 # Pixel array configuration
 PXADIR  := openschnapp/build/

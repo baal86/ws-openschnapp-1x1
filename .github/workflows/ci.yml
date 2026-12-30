@@ -63,9 +63,27 @@ jobs:
           sudo du -hs /nix/store/* | sort -h | tail -n 10
           sudo tree /nix/store/*-librelane || true
 
+      - name: Determine PDK version
+        id: pdk-version
+        run: echo "key=$(make -s pdk-cache-key)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore PDK
+        id: pdk-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: gf180mcu
+          key: ${{ steps.pdk-version.outputs.key }}
+
       - name: Clone the PDK
         run: |
           nix develop --accept-flake-config --command make clone-pdk
+
+      - name: Save PDK
+        if: steps.pdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: gf180mcu
+          key: ${{ steps.pdk-cache.outputs.cache-primary-key }}
 
       - name: Generate Openschnapp macro
         run: |

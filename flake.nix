@@ -59,6 +59,14 @@
                 name = "CXX";
                 value = "${pkgs.stdenv.cc}/bin/c++";
               }
+              {
+                name = "CPATH";
+                value = "${pkgs.lz4.dev}/include:${pkgs.zlib.dev}/include";
+              }
+              {
+                name = "LIBRARY_PATH";
+                value = "${pkgs.lib.getLib pkgs.lz4}/lib:${pkgs.lib.getLib pkgs.zlib}/lib";
+              }
             ];
 
             extra-packages = with pkgs; [

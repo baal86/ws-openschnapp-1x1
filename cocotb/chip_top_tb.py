@@ -25,7 +25,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, Timer
 from cocotb_tools.runner import get_results, get_runner
 
-sim = os.getenv("SIM", "icarus")
+sim = os.getenv("SIM", "verilator")
 gl = os.getenv("GL", False)
 pdk_root = os.getenv("PDK_ROOT", Path(__file__).resolve().parent / "../gf180mcu")
 pdk = os.getenv("PDK", "gf180mcuD")
@@ -386,6 +386,7 @@ def chip_top_runner():
     defines[f"SCL_{scl}"] = True
     defines[f"PAD_{pad}"] = True
     defines[f"SRAM_{sram}"] = True
+    defines["RNM"] = True
 
     if gl:
         # SCL models
@@ -406,13 +407,29 @@ def chip_top_runner():
         sources.append(proj_path / "../src/cis_ctrl/cis_outbuf.sv")
         sources.append(proj_path / "../gf180mcu/gf180mcuD/libs.ref/gf180mcu_as_sc_mcu7t3v3/verilog/gf180mcu_as_sc_mcu7t3v3.v")
 
+    # Patch the IO model to remove rnmos pull-ups/pull-downs not supported for verilator
+    io_model = Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v"
+
+    if sim == "verilator":
+        # Verilator does not support rnmos.
+        # All internal pad pulls are disabled in this design.
+        patched = proj_path / "sim_build" / f"{pad}.v"
+        patched.parent.mkdir(parents=True, exist_ok=True)
+        patched.write_text("".join(
+            line for line in io_model.read_text().splitlines(keepends=True)
+            if not line.lstrip().startswith("rnmos ")
+        ))
+        io_model = patched
+    ## -
+
     sources += [
         # Blackbox macros (needed for RTL and GL)
-        proj_path / "../openschnapp/build/src/ip_pixel_array.v",
+        proj_path / "../openschnapp/build/rnm/ip_pixel_array.rnm.sv",
         proj_path / "../routing/src/analog_shim.v",
 
         # IO pad models
-        Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v",
+        # Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v",
+        io_model,
 
         # Custom IP
         proj_path / "../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v",
@@ -431,7 +448,16 @@ def chip_top_runner():
         pass
 
     if sim == "verilator":
-        build_args = ["--timing", "--trace", "--trace-fst", "--trace-structs"]
+        build_args = [
+            "--timing",
+            "--trace", 
+            "--trace-fst", 
+            "--trace-structs", 
+            "-Wno-fatal",
+            "-Wno-TIMESCALEMOD",
+            "-Wno-SPECIFYIGN",
+            "-Wno-DEFOVERRIDE"
+        ]
 
     runner = get_runner(sim)
     runner.build(

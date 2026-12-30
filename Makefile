@@ -15,42 +15,22 @@ PDK_COMMIT ?= 2fdf40d5736413bb321c31418462aefc17b919b8
 # gf180mcu_osu_sc_gp9t3v3 (broken)
 # gf180mcu_osu_sc_gp12t3v3 (broken)
 
-ifeq ($(SCL),default)
-    SCL = gf180mcu_as_sc_mcu7t3v3
-endif
-SCL ?= gf180mcu_as_sc_mcu7t3v3
+SCL := gf180mcu_as_sc_mcu7t3v3
 
 # Available PAD libraries:
 # gf180mcu_fd_io
 # gf180mcu_ocd_io
 
-ifeq ($(PAD),default)
-    PAD = gf180mcu_fd_io
-endif
-PAD ?= gf180mcu_fd_io
+PAD := gf180mcu_fd_io
 
 # Available SRAM macros:
 # gf180mcu_fd_ip_sram
 # gf180mcu_ocd_ip_sram
 
-ifeq ($(SRAM),default)
-    SRAM = gf180mcu_fd_ip_sram
-endif
-SRAM ?= gf180mcu_fd_ip_sram
+SRAM := gf180mcu_fd_ip_sram
 
-AVAILABLE_SLOTS = 1x1 0p5x1 1x0p5 0p5x0p5
-DEFAULT_SLOT = 1x1
-
-# Slot can be any of AVAILABLE_SLOTS
-SLOT ?= $(DEFAULT_SLOT)
-
-ifeq ($(SLOT),default)
-    SLOT = $(DEFAULT_SLOT)
-endif
-
-ifeq ($(filter $(SLOT),$(AVAILABLE_SLOTS)),)
-    $(error $(SLOT) does not exist in AVAILABLE_SLOTS: $(AVAILABLE_SLOTS))
-endif
+# Only slot 1x1 will work
+SLOT := 1x1
 
 SLOT_DEFINE = SLOT_$(shell echo $(SLOT) | tr '[:lower:]' '[:upper:]')
 SRAM_DEFINE = SRAM_$(SRAM)
@@ -58,11 +38,7 @@ SRAM_DEFINE = SRAM_$(SRAM)
 LIBRELANE_OPTS = --pdk ${PDK} --pdk-root ${PDK_ROOT} --manual-pdk --scl ${SCL} --pad ${PAD}
 LIBRELANE_CONFIGS = librelane/slots/slot_${SLOT}.yaml librelane/config.yaml
 
-# Pixel array configuration
-PXADIR  := openschnapp/build/
-PXANAME := ip_pixel_array
-PXACFG  := $(CURDIR)/librelane/config_openschnapp.yaml
-
+# Help!
 .DEFAULT_GOAL := help
 
 help: ## Show this help message
@@ -72,14 +48,52 @@ help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
 .PHONY: help
 
+# PDK import
+clone-pdk: $(PDK_ROOT)/ciel/gf180mcu/versions/$(PDK_COMMIT)/$(PDK) ## Clone the gf180mcu PDK
+.PHONY: clone-pdk
+
+# Pixel array configuration
+PXADIR  := openschnapp/build/
+PXANAME := ip_pixel_array
+PXACFG  := $(CURDIR)/librelane/config_openschnapp.yaml
+
+PXA_SIM_FILES := \
+	$(PXADIR)/src/$(PXANAME).v \
+	$(PXADIR)/src/$(PXANAME).nl.v \
+	$(PXADIR)/rnm/$(PXANAME).rnm.sv
+
+PXA_GEN_FILES := \
+	$(PXADIR)/src/$(PXANAME).nl.v \
+	$(PXADIR)/src/$(PXANAME).v \
+ 	$(PXADIR)/rnm/$(PXANAME).rnm.sv \
+	$(PXADIR)/lib/$(PXANAME).lib \
+	$(PXADIR)/mag/$(PXANAME).mag 
+	
+$(PXA_GEN_FILES) &: clone-pdk
+	$(MAKE) -C openschnapp CONFIG=$(PXACFG) generate
+
+PXA_LAYOUT_FILES := \
+	$(PXADIR)/gds/$(PXANAME).gds \
+	$(PXADIR)/lef/$(PXANAME).lef \
+
+$(PXA_LAYOUT_FILES) &: $(PXA_GEN_FILES)
+	$(MAKE) -C openschnapp CONFIG=$(PXACFG) gds
+
+.PHONY: openschnapp
+openschnapp: $(PXA_LAYOUT_FILES)
+	$(MAKE) -C openschnapp CONFIG=$(PXACFG) lvs 
+
+.PHONY: clean-openschnapp
+clean-openschnapp:
+	$(MAKE) -C openschnapp CONFIG=$(PXACFG) clean
+
+
+# Librelane
 all: librelane ## Build the project (runs LibreLane)
 .PHONY: all
 
 $(PDK_ROOT)/ciel/gf180mcu/versions/$(PDK_COMMIT)/$(PDK):
 	ciel enable $(PDK_COMMIT) --pdk-root $(PDK_ROOT) --pdk $(PDK) --include-libraries all
-
-clone-pdk: $(PDK_ROOT)/ciel/gf180mcu/versions/$(PDK_COMMIT)/$(PDK) ## Clone the gf180mcu PDK
-.PHONY: clone-pdk
 
 # Need to find a better way to
 # pass the variables to LibreLane
@@ -90,15 +104,15 @@ defines:
 	$(file >>src/generated_defines.svh,`define ${SRAM_DEFINE})
 .PHONY: defines
 
-librelane: clone-pdk defines ## Run LibreLane flow (synthesis, PnR, verification)
+librelane: clone-pdk defines openschnapp ## Run LibreLane flow (synthesis, PnR, verification)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane
 
-librelane-condensed: clone-pdk defines ## Run LibreLane flow (synthesis, PnR, verification)
+librelane-condensed: clone-pdk defines openschnapp ## Run LibreLane flow (synthesis, PnR, verification)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane --condensed ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane-condensed
 
-librelane-nodrc: clone-pdk defines ## Run LibreLane flow without DRC checks
+librelane-nodrc: clone-pdk defines openschnapp ## Run LibreLane flow without DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.Antenna --skip KLayout.DRC --skip Magic.DRC
 .PHONY: librelane-nodrc
 
@@ -121,11 +135,6 @@ librelane-klayout: clone-pdk defines ## Open the last run in KLayout
 librelane-padring: clone-pdk defines ## Only create the padring
 	python3 scripts/padring.py ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS}
 .PHONY: librelane-padring
-
-PXA_SIM_FILES := \
-	$(PXADIR)/src/$(PXANAME).v \
-	$(PXADIR)/src/$(PXANAME).nl.v \
-	$(PXADIR)/rnm/$(PXANAME).rnm.sv
 
 # Verilator sets CXX and LINK in its own makefile. Override both for cocotb's nested make.
 sim: clone-pdk defines $(PXA_SIM_FILES)
@@ -154,30 +163,3 @@ lint: lint-cis-ctrl ## Run all lint checks
 sim-view: ## View simulation waveforms in GTKWave
 	gtkwave cocotb/sim_build/chip_top.fst
 .PHONY: sim-view
-
-# Pixel array recipes
-
-PXA_GEN_FILES := \
-	$(PXADIR)/src/$(PXANAME).nl.v \
-	$(PXADIR)/src/$(PXANAME).v \
- 	$(PXADIR)/rnm/$(PXANAME).rnm.sv \
-	$(PXADIR)/lib/$(PXANAME).lib \
-	$(PXADIR)/mag/$(PXANAME).mag 
-	
-$(PXA_GEN_FILES) &: clone-pdk
-	$(MAKE) -C openschnapp CONFIG=$(PXACFG) generate
-
-PXA_LAYOUT_FILES := \
-	$(PXADIR)/gds/$(PXANAME).gds \
-	$(PXADIR)/lef/$(PXANAME).lef \
-
-$(PXA_LAYOUT_FILES) &: $(PXA_GEN_FILES)
-	$(MAKE) -C openschnapp CONFIG=$(PXACFG) gds
-
-.PHONY: openschnapp
-openschnapp: $(PXA_LAYOUT_FILES)
-	$(MAKE) -C openschnapp CONFIG=$(PXACFG) lvs 
-
-.PHONY: clean-openschnapp
-clean-openschnapp:
-	$(MAKE) -C openschnapp CONFIG=$(PXACFG) clean

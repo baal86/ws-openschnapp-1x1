@@ -579,7 +579,7 @@ def chip_top_runner():
     defines[f"SCL_{scl}"] = True
     defines[f"PAD_{pad}"] = True
     defines[f"SRAM_{sram}"] = True
-    defines["RNM"] = True
+    
 
     if gl:
         # SCL models
@@ -589,7 +589,8 @@ def chip_top_runner():
 
         # We use the powered netlist
         sources.append(proj_path / f"build_gl_probed.pnl.v")
-
+        
+        sources.append(proj_path / "../openschnapp/build/src/ip_pixel_array.v")
         defines.update({"FUNCTIONAL": True, "USE_POWER_PINS": True})
     else:
         sources.append(proj_path / "../src/chip_top.sv")
@@ -599,6 +600,7 @@ def chip_top_runner():
         sources.append(proj_path / "../src/cis_ctrl/dwell_tick.sv")
         sources.append(proj_path / "../src/cis_ctrl/cis_outbuf.sv")
         sources.append(proj_path / "../gf180mcu/gf180mcuD/libs.ref/gf180mcu_as_sc_mcu7t3v3/verilog/gf180mcu_as_sc_mcu7t3v3.v")
+        defines["RNM"] = True
 
     sources += [
         # Blackbox macros (needed for RTL and GL)
@@ -614,8 +616,7 @@ def chip_top_runner():
         proj_path / "../ip/gf180mcu_ws_ip__marker/vh/gf180mcu_ws_ip__marker.v",
         proj_path / "../ip/gf180mcu_ws_ip__qrcode_id/vh/gf180mcu_ws_ip__qrcode_id.v",
         proj_path / "../ip/gf180mcu_ws_ip__shuttle_id/vh/gf180mcu_ws_ip__shuttle_id.v",
-        proj_path / "../ip/gf180mcu_ws_ip__project_id/vh/gf180mcu_ws_ip__project_id.v",
-
+        proj_path / "../ip/gf180mcu_ws_ip__project_id/vh/gf180mcu_ws_ip__project_id.v"
     ]
 
     build_args = []

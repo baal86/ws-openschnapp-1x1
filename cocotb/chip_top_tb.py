@@ -372,9 +372,44 @@ async def test_unused_inputs_ignored(dut):
         assert chip.scanning == 1
         prev = idx
 
+@cocotb.test(skip=bool(gl))
+async def test_analog_readout(dut):
+    """Read the first pixel of each channel after pixel reset."""
+    chip = Chip(dut)
+    await chip.start_up()
+
+    chip.set_dwell(3)
+
+    # Reset all pixels
+    chip.set_input(IN_PIX_RST, 1)
+    await chip.cycles(10)
+    chip.set_input(IN_PIX_RST, 0)
+    await chip.cycles(10)
+
+    # Start readout and wait for the first valid sample
+    await chip.start_frame()
+
+    for _ in range(256):
+        if chip.strobe:
+            break
+        await chip.cycles()
+    else:
+        raise AssertionError("Timeout waiting for first strobe")
+
+    # Sample analog outputs
+    for ch in range(chip.n_ch):
+        sf = chip.array.sf_out[ch].value
+        buf = chip.array.buf_out[ch].value
+
+        dut._log.info(
+            f"Channel {ch}: sf_out={sf:.6f} V, buf_out={buf:.6f} V"
+        )
+
+        assert 0.0 < sf < 3.3, f"Invalid SF voltage on channel {ch}"
+        assert 0.0 <= buf < 3.3, f"Invalid buffer voltage on channel {ch}"
+
 
 def chip_top_runner():
-
     proj_path = Path(__file__).resolve().parent
 
     sources = []
@@ -407,29 +442,14 @@ def chip_top_runner():
         sources.append(proj_path / "../src/cis_ctrl/cis_outbuf.sv")
         sources.append(proj_path / "../gf180mcu/gf180mcuD/libs.ref/gf180mcu_as_sc_mcu7t3v3/verilog/gf180mcu_as_sc_mcu7t3v3.v")
 
-    # Patch the IO model to remove rnmos pull-ups/pull-downs not supported for verilator
-    io_model = Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v"
-
-    if sim == "verilator":
-        # Verilator does not support rnmos.
-        # All internal pad pulls are disabled in this design.
-        patched = proj_path / "sim_build" / f"{pad}.v"
-        patched.parent.mkdir(parents=True, exist_ok=True)
-        patched.write_text("".join(
-            line for line in io_model.read_text().splitlines(keepends=True)
-            if not line.lstrip().startswith("rnmos ")
-        ))
-        io_model = patched
-    ## -
-
     sources += [
         # Blackbox macros (needed for RTL and GL)
         proj_path / "../openschnapp/build/rnm/ip_pixel_array.rnm.sv",
         proj_path / "../routing/src/analog_shim.v",
 
-        # IO pad models
+        # Patched IO pad models
+        proj_path / "sim_build" / f"{pad}.v",
         # Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v",
-        io_model,
 
         # Custom IP
         proj_path / "../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v",

@@ -66,8 +66,6 @@
               gnumake
               gnugrep
               gawk
-              pandoc
-              gnumake
               yq-go
 
               # Simulation
@@ -78,23 +76,13 @@
               # Waveform viewing
               gtkwave
               surfer
-
-              xschem
-              ngspice
-
-              xterm
-              
-              git-lfs
-            ] ++ lib.optionals stdenv.hostPlatform.isLinux [
-              xdg-utils
             ];
 
             extra-python-packages =
               ps: with ps; [
                 # For logo generation
                 pillow
-		# Analog verification
-		(ps.callPackage ./averif.nix { })
+
               ] ++ lib.optionals (ps ? cocotb) [
                 # Verification
                 # (cocotb is only supported on some platforms due to ghdl-bin:

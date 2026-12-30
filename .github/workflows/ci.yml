@@ -30,56 +30,78 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-           submodules: recursive
+          submodules: recursive
+
       - name: Setup Nix
         uses: ./.github/actions/setup_nix
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           nix_cache_domain: ${{ vars.NIX_CACHE }}
           nix_public_key: ${{ vars.NIX_PUBLIC_KEY }}
+
+      - name: Restore Nix store
+        id: nix-cache
+        uses: nix-community/cache-nix-action/restore@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', '*.patch') }}
+          restore-prefixes-first-match: |
+            nix-${{ runner.os }}-
+
       - name: Build with Nix
         uses: ./.github/actions/build_nix
         with:
           nix_system: x86_64-linux
+
+      - name: Save Nix store
+        if: steps.nix-cache.outputs.hit-primary-key != 'true'
+        uses: nix-community/cache-nix-action/save@v7
+        with:
+          primary-key: ${{ steps.nix-cache.outputs.primary-key }}
+
       - name: Check Nix
         run: |
           sudo du -hs /nix/store/* | sort -h | tail -n 10
           sudo tree /nix/store/*-librelane || true
-      - name: Cache Nix store
-        uses: nix-community/cache-nix-action@v7
-        with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+
       - name: Clone the PDK
         run: |
           nix develop --accept-flake-config --command make clone-pdk
+
       - name: Generate Openschnapp macro
         run: |
           nix develop --accept-flake-config --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" generate
+
       - name: Export Openschnapp GDS and LEF
         run: |
           nix develop --accept-flake-config --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" gds
+
       - name: Verify Openschnapp macro LVS
         run: |
           nix develop --accept-flake-config --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" lvs
+
       - name: Run RTL simulation
         run: |
           nix develop --command make sim
           # cocotb also returns 0 upon failure
           # check the simulation results
           ! grep failure cocotb/sim_build/results.xml
+
       - name: Implement the Chip
         id: implementation
         run: |
           nix develop --accept-flake-config --command make librelane-condensed
+
       - name: Create summary
         if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         run: |
           echo "# Manufacturability" >> $GITHUB_STEP_SUMMARY
           cat librelane/runs/*/*-misc-reportmanufacturability/manufacturability.rpt >> $GITHUB_STEP_SUMMARY
+
       - name: Print the hash
         if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         run: |
           shasum final/gds/*
+
       - name: Upload GDS
         if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
@@ -88,12 +110,14 @@ jobs:
           path: final/gds/*
           if-no-files-found: error
           overwrite: true
+
       - name: Upload image
         if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
           name: openschnapp_image
           path: final/render/*.png
+
       - name: Run GL simulation
         if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         run: |
@@ -101,6 +125,7 @@ jobs:
           # cocotb also returns 0 upon failure
           # check the simulation results
           ! grep failure cocotb/sim_build/results.xml
+
   precheck:
     name: Wafer Space precheck
     needs: chip

@@ -58,6 +58,11 @@ SRAM_DEFINE = SRAM_$(SRAM)
 LIBRELANE_OPTS = --pdk ${PDK} --pdk-root ${PDK_ROOT} --manual-pdk --scl ${SCL} --pad ${PAD}
 LIBRELANE_CONFIGS = librelane/slots/slot_${SLOT}.yaml librelane/config.yaml
 
+# Pixel array configuration
+PXADIR  := openschnapp/build/
+PXANAME := ip_pixel_array
+PXACFG  := $(CURDIR)/librelane/config_openschnapp.yaml
+
 .DEFAULT_GOAL := help
 
 help: ## Show this help message
@@ -117,18 +122,22 @@ librelane-padring: clone-pdk defines ## Only create the padring
 	python3 scripts/padring.py ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS}
 .PHONY: librelane-padring
 
+PXA_SIM_FILES := \
+	$(PXADIR)/src/$(PXANAME).v \
+	$(PXADIR)/src/$(PXANAME).nl.v \
+	$(PXADIR)/rnm/$(PXANAME).rnm.sv
+
 # Verilator sets CXX and LINK in its own makefile. Override both for cocotb's nested make.
-sim: clone-pdk defines ## Run RTL tests and the full-frame RNM capture
-	$(MAKE) -C openschnapp CONFIG="$(CURDIR)/librelane/config_openschnapp.yaml" generate
+sim: clone-pdk defines $(PXA_SIM_FILES)
 	cd cocotb; PDK_ROOT="${PDK_ROOT}" PDK="${PDK}" SLOT="${SLOT}" PAD="${PAD}" SCL="${SCL}" SRAM="${SRAM}" python3 chip_top_tb.py 
 .PHONY: sim
 
-sim-gl: clone-pdk defines ## Run gate-level simulation with cocotb (after copy-final)
+sim-gl: clone-pdk defines $(PXA_SIM_FILES)
 	cd cocotb; python add_probes.py ../final/pnl/chip_top.pnl.v build_gl_probed.pnl.v
 	cd cocotb; GL=1 PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} python3 chip_top_tb.py
 .PHONY: sim-gl
 
-sim-cis-ctrl: clone-pdk ## Run the cis_ctrl RTL unit test with cocotb
+sim-cis-ctrl: clone-pdk
 	cd cocotb; PDK_ROOT=${PDK_ROOT} PDK=${PDK} PDK_COMMIT=${PDK_COMMIT} python3 cis_ctrl_tb.py
 .PHONY: sim-cis-ctrl
 
@@ -146,12 +155,29 @@ sim-view: ## View simulation waveforms in GTKWave
 	gtkwave cocotb/sim_build/chip_top.fst
 .PHONY: sim-view
 
+# Pixel array recipes
+
+PXA_GEN_FILES := \
+	$(PXADIR)/src/$(PXANAME).nl.v \
+	$(PXADIR)/src/$(PXANAME).v \
+ 	$(PXADIR)/rnm/$(PXANAME).rnm.sv \
+	$(PXADIR)/lib/$(PXANAME).lib \
+	$(PXADIR)/mag/$(PXANAME).mag 
+	
+$(PXA_GEN_FILES) &: clone-pdk
+	$(MAKE) -C openschnapp CONFIG=$(PXACFG) generate
+
+PXA_LAYOUT_FILES := \
+	$(PXADIR)/gds/$(PXANAME).gds \
+	$(PXADIR)/lef/$(PXANAME).lef \
+
+$(PXA_LAYOUT_FILES) &: $(PXA_GEN_FILES)
+	$(MAKE) -C openschnapp CONFIG=$(PXACFG) gds
 
 .PHONY: openschnapp
-openschnapp:
-	$(MAKE) -C openschnapp CONFIG=$(CURDIR)/librelane/config_openschnapp.yaml verilog gds lvs 
+openschnapp: $(PXA_LAYOUT_FILES)
+	$(MAKE) -C openschnapp CONFIG=$(PXACFG) lvs 
 
 .PHONY: clean-openschnapp
 clean-openschnapp:
-	rm -f openschnapp/config.yaml
-	$(MAKE) -C openschnapp CONFIG=$(CURDIR)/librelane/config_openschnapp.yaml clean
+	$(MAKE) -C openschnapp CONFIG=$(PXACFG) clean

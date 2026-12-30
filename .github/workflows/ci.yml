@@ -14,11 +14,6 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Behavior:
-  # - Group all pull requests: latest push cancels previous ones
-  # - Group all branches:
-  #   - If main/version- branches: run serially
-  #   - Else, latest push cancels previous ones
   group: >
     ${{
       (github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number)) ||
@@ -32,15 +27,8 @@ jobs:
     runs-on: ubuntu-24.04
     name: Build the Chip
     steps:
-      - name: Maximize build space
-        uses: AdityaGarg8/remove-unwanted-software@v5
-        with:
-          remove-dotnet: "true"
-          remove-android: "true"
-          remove-haskell: "true"
-          remove-codeql: "true"
-          remove-docker-images: "true"
-      - uses: actions/checkout@v6
+      - name: Checkout
+        uses: actions/checkout@v6
         with:
            submodules: recursive
       - name: Setup Nix
@@ -59,16 +47,16 @@ jobs:
           sudo tree /nix/store/*-librelane || true
       - name: Clone the PDK
         run: |
-          nix develop --command make clone-pdk
+          nix develop --accept-flake-config --command make clone-pdk
       - name: Generate Openschnapp macro
         run: |
-          nix develop --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" generate
+          nix develop --accept-flake-config --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" generate
       - name: Export Openschnapp GDS and LEF
         run: |
-          nix develop --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" gds
+          nix develop --accept-flake-config --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" gds
       - name: Verify Openschnapp macro LVS
         run: |
-          nix develop --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" lvs
+          nix develop --accept-flake-config --command make -C openschnapp CONFIG="$PWD/librelane/config_openschnapp.yaml" lvs
       - name: Run RTL simulation
         run: |
           nix develop --command make sim
@@ -78,7 +66,7 @@ jobs:
       - name: Implement the Chip
         id: implementation
         run: |
-          nix develop --command make librelane-condensed
+          nix develop --accept-flake-config --command make librelane-condensed
       - name: Create summary
         if: ${{ !cancelled() && (steps.implementation.outcome == 'success' || steps.implementation.outcome == 'failure') }}
         run: |

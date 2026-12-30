@@ -43,9 +43,9 @@ jobs:
         id: nix-cache
         uses: nix-community/cache-nix-action/restore@v7
         with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', '*.patch') }}
+          primary-key: nix-cachix-${{ runner.os }}-${{ hashFiles('*.nix', 'flake.lock', '*.patch') }}
           restore-prefixes-first-match: |
-            nix-${{ runner.os }}-
+            nix-cachix-${{ runner.os }}-
 
       - name: Build with Nix
         uses: ./.github/actions/build_nix

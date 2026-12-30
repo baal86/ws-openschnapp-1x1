@@ -138,12 +138,17 @@ librelane-padring: clone-pdk defines ## Only create the padring
 	python3 scripts/padring.py ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS}
 .PHONY: librelane-padring
 
+# patch out the rnmos pull-up/pull-down resistors from the I/O cells
+cocotb/sim_build/$(PAD).v: $(PDK_ROOT)/$(PDK)/libs.ref/$(PAD)/verilog/$(PAD).v
+	mkdir -p $(@D)
+	sed '/^[[:space:]]*rnmos /d' $< > $@
+
 # Verilator sets CXX and LINK in its own makefile. Override both for cocotb's nested make.
-sim: clone-pdk defines $(PXA_SIM_FILES)
+sim: clone-pdk defines $(PXA_SIM_FILES) cocotb/sim_build/$(PAD).v
 	cd cocotb; PDK_ROOT="${PDK_ROOT}" PDK="${PDK}" SLOT="${SLOT}" PAD="${PAD}" SCL="${SCL}" SRAM="${SRAM}" python3 chip_top_tb.py 
 .PHONY: sim
 
-sim-gl: clone-pdk defines $(PXA_SIM_FILES)
+sim-gl: clone-pdk defines $(PXA_SIM_FILES) cocotb/sim_build/$(PAD).v
 	cd cocotb; python add_probes.py ../final/pnl/chip_top.pnl.v build_gl_probed.pnl.v
 	cd cocotb; GL=1 PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} python3 chip_top_tb.py
 .PHONY: sim-gl

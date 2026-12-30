@@ -34,6 +34,13 @@
             nix-eda.overlays.default
             devshell.overlays.default
             librelane.overlays.default
+            (final: prev: {
+              verilator = prev.verilator.overrideAttrs (old: {
+                patches = (old.patches or []) ++ [
+                  ./verilator-real-vpi.patch
+                ];
+              });
+            })
           ];
         }
       );
@@ -58,6 +65,14 @@
               {
                 name = "CXX";
                 value = "${pkgs.stdenv.cc}/bin/c++";
+              }
+              {
+                name = "CPATH";
+                value = "${pkgs.lz4.dev}/include:${pkgs.zlib.dev}/include";
+              }
+              {
+                name = "LIBRARY_PATH";
+                value = "${pkgs.lib.getLib pkgs.lz4}/lib:${pkgs.lib.getLib pkgs.zlib}/lib";
               }
             ];
 

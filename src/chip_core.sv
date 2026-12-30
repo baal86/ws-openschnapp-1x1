@@ -59,23 +59,34 @@ module chip_core #(
     wire [255:0] col_sel;
     wire [255:0] pix_rst;
 
+    `ifdef RNM
+        real sf_out [4];
+        real buf_out [4];
+    `endif
+
     ip_pixel_array u_pixel_array (
         `ifdef USE_POWER_PINS
             .VDD     (VDD),
             .VSS     (VSS),
         `endif
-        .sf_out({
-                    analog_shim[6],
-                    analog_shim[4],
-                    analog_shim[2],
-                    analog_shim[0]
-                }),
-        .buf_out({
-                    analog_shim[7],
-                    analog_shim[5],
-                    analog_shim[3],
-                    analog_shim[1]
-                }),
+
+        `ifdef RNM
+            .sf_out  (sf_out),
+            .buf_out (buf_out),
+        `else
+            .sf_out({
+                analog_shim[6],
+                analog_shim[4],
+                analog_shim[2],
+                analog_shim[0]
+            }),
+            .buf_out({
+                analog_shim[7],
+                analog_shim[5],
+                analog_shim[3],
+                analog_shim[1]
+            }),
+        `endif
         .col_reset(pix_rst),
         .col_select(col_sel),
         .row_select(row_sel)

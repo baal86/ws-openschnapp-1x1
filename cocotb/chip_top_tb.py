@@ -25,7 +25,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, Timer
 from cocotb_tools.runner import get_results, get_runner
 
-sim = os.getenv("SIM", "icarus")
+sim = os.getenv("SIM", "verilator")
 gl = os.getenv("GL", False)
 pdk_root = os.getenv("PDK_ROOT", Path(__file__).resolve().parent / "../gf180mcu")
 pdk = os.getenv("PDK", "gf180mcuD")
@@ -94,7 +94,7 @@ class Chip:
         if gl:
             self.dut.VDD.value = 1
             self.dut.VSS.value = 0
-        cocotb.start_soon(Clock(self.dut.clk_PAD, 20, "ns").start())
+        cocotb.start_soon(Clock(self.dut.clk_PAD, 156.25, "ns").start())
         await self.cycles(5)
         self.dut.rst_n_PAD.value = 1
         await self.cycles(8)  # reset synchronizer release (4 stages) + margin
@@ -372,9 +372,95 @@ async def test_unused_inputs_ignored(dut):
         assert chip.scanning == 1
         prev = idx
 
+@cocotb.test(skip=bool(gl))
+async def test_analog_readout_smoke_test(dut):
+    """Read the first pixel of each channel after pixel reset."""
+    chip = Chip(dut)
+    await chip.start_up()
+
+    chip.set_dwell(3)
+
+    # Reset all pixels
+    chip.set_input(IN_PIX_RST, 1)
+    await chip.cycles(10)
+    chip.set_input(IN_PIX_RST, 0)
+    await chip.cycles(10)
+
+    # Start readout and wait for the first valid sample
+    await chip.start_frame()
+    await chip.cycles(256)
+
+    # Sample analog outputs
+    for ch in range(chip.n_ch):
+        sf = chip.array.sf_out[ch].value
+        buf = chip.array.buf_out[ch].value
+
+        dut._log.info(
+            f"Channel {ch}: sf_out={sf:.6f} V, buf_out={buf:.6f} V"
+        )
+
+        assert 0.0 < sf < 3.3, f"Invalid SF voltage on channel {ch}"
+        assert 0.0 <= buf < 3.3, f"Invalid buffer voltage on channel {ch}"
+
+@cocotb.test(skip=bool(gl))
+async def test_analog_charge_injection(dut):
+    """Inject charge into channel 2, row 1 and verify analog readout."""
+    chip = Chip(dut)
+    await chip.start_up()
+    chip.set_dwell(3)
+
+    # Reset all pixels
+    chip.set_input(IN_PIX_RST, 1)
+    await chip.cycles(10)
+    chip.set_input(IN_PIX_RST, 0)
+    await chip.cycles(10)
+
+    # Inject 10 fC into channel 2, row 1
+    ch = 2
+    col = ch * COLS_PER_CH
+    row = 1
+    charge_fc = 10.0
+
+    chip.array.charge_fc[col][row].value = charge_fc
+    await chip.cycles(2)
+
+    # Verify independent pixel storage
+    assert chip.array.charge_fc[col][row].value == charge_fc
+    assert chip.array.charge_fc[0][0].value == 0.0
+    assert chip.array.charge_fc[col][0].value == 0.0
+    assert chip.array.charge_fc[0][row].value == 0.0
+
+    await chip.start_frame()
+
+    # Wait for the selected pixel
+    for _ in range(256):
+        if chip.strobe and chip.tick_index() == row + 1:
+            break
+        await chip.cycles()
+    else:
+        raise AssertionError("Timeout waiting for selected pixel")
+
+    sf = [chip.array.sf_out[i].value for i in range(chip.n_ch)]
+    buf = [chip.array.buf_out[i].value for i in range(chip.n_ch)]
+
+    for i in range(chip.n_ch):
+        dut._log.info(
+            f"Channel {i}: sf_out={sf[i]:.6f} V, "
+            f"buf_out={buf[i]:.6f} V"
+        )
+
+    dut._log.info(f"SF signal: {(sf[0] - sf[ch]) * 1e3:.3f} mV")
+    dut._log.info(f"BUF signal: {(buf[ch] - buf[0]) * 1e3:.3f} mV")
+
+    assert sf[ch] < sf[0], "No SF response"
+    assert abs(buf[ch] - buf[0]) > 1e-6, "No buffered response"
+
+    for i in range(chip.n_ch):
+        if i != ch:
+            assert abs(sf[i] - sf[0]) < 1e-6
+            assert abs(buf[i] - buf[0]) < 1e-6
 
 def chip_top_runner():
-
     proj_path = Path(__file__).resolve().parent
 
     sources = []
@@ -386,6 +472,7 @@ def chip_top_runner():
     defines[f"SCL_{scl}"] = True
     defines[f"PAD_{pad}"] = True
     defines[f"SRAM_{sram}"] = True
+    defines["RNM"] = True
 
     if gl:
         # SCL models
@@ -408,11 +495,12 @@ def chip_top_runner():
 
     sources += [
         # Blackbox macros (needed for RTL and GL)
-        proj_path / "../openschnapp/build/src/ip_pixel_array.v",
+        proj_path / "../openschnapp/build/rnm/ip_pixel_array.rnm.sv",
         proj_path / "../routing/src/analog_shim.v",
 
-        # IO pad models
-        Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v",
+        # Patched IO pad models
+        proj_path / "sim_build" / f"{pad}.v",
+        # Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v",
 
         # Custom IP
         proj_path / "../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v",
@@ -431,7 +519,16 @@ def chip_top_runner():
         pass
 
     if sim == "verilator":
-        build_args = ["--timing", "--trace", "--trace-fst", "--trace-structs"]
+        build_args = [
+            "--timing",
+            "--trace", 
+            "--trace-fst", 
+            "--trace-structs", 
+            "-Wno-fatal",
+            "-Wno-TIMESCALEMOD",
+            "-Wno-SPECIFYIGN",
+            "-Wno-DEFOVERRIDE"
+        ]
 
     runner = get_runner(sim)
     runner.build(

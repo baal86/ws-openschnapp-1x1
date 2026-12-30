@@ -34,6 +34,13 @@
             nix-eda.overlays.default
             devshell.overlays.default
             librelane.overlays.default
+            (final: prev: {
+              verilator = prev.verilator.overrideAttrs (old: {
+                patches = (old.patches or []) ++ [
+                  ./verilator-real-vpi.patch
+                ];
+              });
+            })
           ];
         }
       );

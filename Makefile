@@ -83,6 +83,8 @@ $(PXA_LAYOUT_FILES) &: $(PXA_GEN_FILES)
 openschnapp: $(PXA_LAYOUT_FILES)
 	$(MAKE) -C openschnapp CONFIG=$(PXACFG) lvs 
 
+openschnapp-depends: $(PXA_GEN_FILES) $(PXA_LAYOUT_FILES) 
+
 .PHONY: clean-openschnapp
 clean-openschnapp:
 	$(MAKE) -C openschnapp CONFIG=$(PXACFG) clean
@@ -104,15 +106,15 @@ defines:
 	$(file >>src/generated_defines.svh,`define ${SRAM_DEFINE})
 .PHONY: defines
 
-librelane: clone-pdk defines openschnapp ## Run LibreLane flow (synthesis, PnR, verification)
+librelane: clone-pdk defines openschnapp-depends ## Run LibreLane flow (synthesis, PnR, verification)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane
 
-librelane-condensed: clone-pdk defines openschnapp ## Run LibreLane flow (synthesis, PnR, verification)
+librelane-condensed: clone-pdk defines openschnapp-depends ## Run LibreLane flow (synthesis, PnR, verification)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane --condensed ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane-condensed
 
-librelane-nodrc: clone-pdk defines openschnapp ## Run LibreLane flow without DRC checks
+librelane-nodrc: clone-pdk defines openschnapp-depends ## Run LibreLane flow without DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.Antenna --skip KLayout.DRC --skip Magic.DRC
 .PHONY: librelane-nodrc
 
@@ -163,3 +165,7 @@ lint: lint-cis-ctrl ## Run all lint checks
 sim-view: ## View simulation waveforms in GTKWave
 	gtkwave cocotb/sim_build/chip_top.fst
 .PHONY: sim-view
+
+clean:
+	rm -rf librelane/runs
+	rm -rf final
